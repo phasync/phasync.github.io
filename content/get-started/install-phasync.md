@@ -59,7 +59,7 @@ only code that asks phasync (`CurlAwaiter`, `phasync::readable()`) waits coopera
 
 | Where the code runs | How the extension gets loaded |
 |---|---|
-| A CLI script in your project | `vendor/bin/phasync script.php` instead of `php script.php`: it loads the binary that ships in phasync's package. Or call `phasync\ext\ensure_loaded();` first thing in the script. |
+| A CLI script in your project | `vendor/bin/phasync script.php` instead of `php script.php`: it loads the binary that ships in phasync's package. Or call `phasync\ext\ensure_loaded();` first thing in the script: it restarts the script with the extension, through `pcntl_exec()` or FFI. Without either, as on the official Docker images, phasync 2.1.0 throws there (the next release runs the script as a child process instead): use `vendor/bin/phasync` meanwhile. |
 | PHP-FPM, Apache mod_php, or every CLI run | `pie install phasync/ext-phasync` ([PIE](https://github.com/php/pie)) installs a prebuilt binary and enables it in `php.ini`. |
 | [Swerve](/swerve/) | Nothing to do: Swerve installs it into the project on its first start. |
 
