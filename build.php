@@ -29,11 +29,11 @@ final class BuildFailure extends RuntimeException
 const STATUSES = ['placeholder', 'draft', 'stable'];
 /** Swerve's docs/<name>.md, pulled in from the installed package: where each one goes, and its front matter. */
 const SWERVE_DOCS = [
-    'getting-started'        => ['get-started/install', ['order' => 1]],
-    'applications'           => ['get-started/run-your-app', ['order' => 2]],
-    'command-line'           => ['get-started/command-line', ['order' => 3]],
-    'production'             => ['get-started/deploy', ['order' => 4]],
-    'troubleshooting'        => ['get-started/troubleshooting', ['order' => 5]],
+    'getting-started'        => ['get-started/install', ['project' => 'swerve', 'order' => 1]],
+    'applications'           => ['get-started/run-your-app', ['project' => 'swerve', 'order' => 2]],
+    'command-line'           => ['get-started/command-line', ['project' => 'swerve', 'order' => 3]],
+    'production'             => ['get-started/deploy', ['project' => 'swerve', 'order' => 4]],
+    'troubleshooting'        => ['get-started/troubleshooting', ['project' => 'swerve', 'order' => 5]],
     'bootstrap'              => ['guides/bootstrap', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 1]],
     'requests-and-responses' => ['guides/requests-and-responses', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 2]],
     'how-it-runs'            => ['guides/how-it-runs', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'concept', 'order' => 3]],
@@ -127,14 +127,16 @@ function main(string $siteUrl, array $argv): void
         }
     }
 
-    // Swerve's own docs, from the installed package, so the site says what the release does
-    $version = \Composer\InstalledVersions::getPrettyVersion('phasync/swerve');
+    // Swerve's own docs: from SWERVE_DOCS (the Pages workflow checks out swerve's main branch, so a
+    // fix to the docs need not wait for a release), else from the installed package
+    $docsDir = \getenv('SWERVE_DOCS') ?: __DIR__ . '/vendor/phasync/swerve/docs';
+    $version = \getenv('SWERVE_DOCS') ? 'main' : \Composer\InstalledVersions::getPrettyVersion('phasync/swerve');
     $page    = [];
     foreach (SWERVE_DOCS as $doc => [$rel]) {
         $page[$doc] = '/' . $rel . '/';
     }
     foreach (SWERVE_DOCS as $doc => [$rel, $extra]) {
-        $md = (string) \file_get_contents(__DIR__ . "/vendor/phasync/swerve/docs/$doc.md");
+        $md = (string) \file_get_contents("$docsDir/$doc.md");
         \preg_match('~^# (.+)\n~', $md, $h1) || throw new BuildFailure("swerve docs/$doc.md: no title");
         $md = \substr($md, \strlen($h1[0]));
         \preg_match('~^\s*([^\n#`|<-][^\n]*(?:\n[^\n]+)*)~', $md, $para);

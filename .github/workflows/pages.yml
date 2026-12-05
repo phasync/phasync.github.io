@@ -1,6 +1,7 @@
 name: Pages
 
-# Manual: the build reads phasync, swerve and http-client from their released packages.
+# Manual: the build reads phasync, swerve and http-client from their released packages, and Swerve's
+# docs/ from swerve's main branch, so a fix to them need not wait for a release.
 on:
   workflow_dispatch:
 
@@ -24,7 +25,10 @@ jobs:
           extensions: pcntl, posix, sockets, apcu
       # phasync and swerve are require-dev: the reference is read from their source by reflection
       - run: composer install --no-interaction --prefer-dist
+      - run: git clone --depth 1 https://github.com/phasync/swerve.git ../swerve-main
       - run: php build.php
+        env:
+          SWERVE_DOCS: ../swerve-main/docs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -103,7 +103,8 @@ final class Render
             if (isset($this->map[$url]) || '/' === $url || $pg['symbol']) {
                 continue;
             }
-            $this->map[$url] = 'section' === $pg['kind'] ? ('/get-started/' === $url ? '/swerve/get-started/' : '/swerve/manual/') : '/swerve' . $url;
+            $project         = \str_starts_with($url, '/get-started/') ? ($pg['front']['project'] ?? 'swerve') : 'swerve';
+            $this->map[$url] = 'section' === $pg['kind'] ? ('/get-started/' === $url ? '/swerve/get-started/' : '/swerve/manual/') : "/$project$url";
         }
         foreach (self::REMOVED as $old => $to) {
             $this->map[$old] ??= $this->map[$to] ?? $to;
@@ -436,7 +437,7 @@ final class Render
         }
         foreach ($this->pages as $url => $pg) {
             $new = $this->map[$url] ?? null;
-            if (!$new || $pg['symbol'] || isset($this->written[$new]) || \str_starts_with($new, '/swerve/manual') || \str_starts_with($new, '/swerve/get-started') || '/' === $url) {
+            if (!$new || $pg['symbol'] || isset($this->written[$new]) || \str_starts_with($new, '/swerve/manual') || \str_starts_with($new, '/swerve/get-started') || \str_starts_with($new, '/phasync/get-started') || '/' === $url) {
                 continue;
             }
             $this->page($new, ['project' => 'swerve', 'title' => $pg['title'], 'desc' => $pg['description'], 'sub' => null, 'crumbs' => [['Swerve', '/swerve/'], [$pg['title'], null]],

@@ -376,11 +376,15 @@ final class Model
         $getStarted = [];
         foreach ($this->pages as $p) {
             if (\str_starts_with($p['url'], '/get-started/') && '/get-started/' !== $p['url']) {
-                $getStarted[] = ['title' => $p['title'], 'url' => $p['url'], 'summary' => $p['description'], 'order' => (int) ($p['front']['order'] ?? 50)];
+                // Each project has its own path; Swerve's docs are the rest
+                $getStarted[$p['front']['project'] ?? 'swerve'][] = ['title' => $p['title'], 'url' => $p['url'], 'summary' => $p['description'], 'order' => (int) ($p['front']['order'] ?? 50)];
             }
         }
-        \usort($getStarted, static fn ($a, $b) => $a['order'] <=> $b['order']); // stable: ties keep page order
-        $getStarted = \array_map(static fn ($g) => \array_diff_key($g, ['order' => 1]), $getStarted);
+        foreach ($getStarted as &$path) {
+            \usort($path, static fn ($a, $b) => $a['order'] <=> $b['order']); // stable: ties keep page order
+            $path = \array_map(static fn ($g) => \array_diff_key($g, ['order' => 1]), $path);
+        }
+        unset($path);
         foreach (self::PROJECTS as $project => $title) {
             $manual = [];
             foreach ($topics[$project] ?? [] as $slug => $t) {
@@ -434,9 +438,9 @@ final class Model
                 \usort($list, static fn ($a, $b) => \strcasecmp($a['name'], $b['name']));
             }
             unset($list);
-            $model['projects'][$project] = ['title' => $title, 'url' => "/topics/$project/", 'getStarted' => $getStarted, 'manual' => $manual, 'index' => $index,
+            $model['projects'][$project] = ['title' => $title, 'url' => "/topics/$project/", 'getStarted' => $getStarted[$project] ?? [], 'manual' => $manual, 'index' => $index,
                 'changelog' => $this->changelog($project), 'sidebars' => []];
-            $model['projects'][$project]['sidebars'] = $this->sidebars($project, $getStarted, $index, $model['projects'][$project]['changelog']);
+            $model['projects'][$project]['sidebars'] = $this->sidebars($project, $getStarted[$project] ?? [], $index, $model['projects'][$project]['changelog']);
         }
 
         // Pages: breadcrumbs, previous/next within a topic, See also

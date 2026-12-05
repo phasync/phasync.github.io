@@ -18,8 +18,8 @@ ext-phasync is open source, MIT, at [github.com/phasync/ext-phasync](https://git
 ## Loading it
 
 - `vendor/bin/phasync script.php` loads the bundled binary for a CLI script.
-- `phasync\ext\ensure_loaded();` as the first line of a CLI script loads it, restarting the process once.
-- `pie install phasync/ext-phasync` installs the prebuilt binary for your PHP (building from source where there is none) and enables it in `php.ini`, for every SAPI including PHP-FPM. Its warning that build tools are missing does not matter when it uses a prebuilt binary.
+- `phasync\ext\ensure_loaded();` as the first line of a CLI script loads it, restarting the process once (with `pcntl_exec()` or FFI where PHP has them; from phasync's next release, also without either, as a child process).
+- `pie install phasync/ext-phasync` installs the prebuilt binary for your PHP (building from source where there is none) and enables it in `php.ini`, for every SAPI including PHP-FPM. Its warning that build tools are missing does not matter when it uses a prebuilt binary. The 2.1.0 binaries are `.zip` files, which PIE opens only with `unzip` or ext-zip: on the official Docker images, `apt-get install -y unzip` first, or PIE builds from source.
 
 `php --ri phasync` (or `vendor/bin/phasync --ri phasync`) shows whether it is loaded.
 
