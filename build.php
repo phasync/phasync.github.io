@@ -27,8 +27,23 @@ final class BuildFailure extends RuntimeException
 }
 
 const STATUSES = ['placeholder', 'draft', 'stable'];
+/** Swerve's docs/<name>.md, pulled in from the installed package: where each one goes, and its front matter. */
+const SWERVE_DOCS = [
+    'getting-started'        => ['get-started/install', ['order' => 1]],
+    'applications'           => ['get-started/run-your-app', ['order' => 2]],
+    'command-line'           => ['get-started/command-line', ['order' => 3]],
+    'production'             => ['get-started/deploy', ['order' => 4]],
+    'troubleshooting'        => ['get-started/troubleshooting', ['order' => 5]],
+    'bootstrap'              => ['guides/bootstrap', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 1]],
+    'requests-and-responses' => ['guides/requests-and-responses', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 2]],
+    'how-it-runs'            => ['guides/how-it-runs', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'concept', 'order' => 3]],
+    'realtime'               => ['guides/realtime', ['project' => 'swerve', 'topic' => 'websockets-and-sse', 'role' => 'guide', 'order' => 1]],
+    'websocket'              => ['guides/websocket', ['project' => 'swerve', 'topic' => 'websockets-and-sse', 'role' => 'guide', 'order' => 2]],
+    'publish-subscribe'      => ['guides/publish-subscribe', ['project' => 'swerve', 'topic' => 'coordination-across-workers', 'role' => 'guide', 'order' => 1]],
+    'embedding'              => ['guides/embedding', ['project' => 'swerve', 'topic' => 'embedding', 'role' => 'guide', 'order' => 1]],
+];
 /** The header: what a newcomer needs. Advanced is linked from the footer and the reference index. */
-const NAV = ['/get-started/' => 'Get started', '/frameworks/' => 'Frameworks', '/guides/' => 'Guides', '/learn/' => 'Learn', '/library/' => 'Library', '/reference/' => 'Reference'];
+const NAV = ['/get-started/' => 'Get started', '/guides/' => 'Guides', '/learn/' => 'Learn', '/library/' => 'Library', '/reference/' => 'Reference'];
 
 $siteUrl = \rtrim(\getenv('SITE_URL') ?: 'https://phasync.github.io', '/');
 
@@ -110,6 +125,30 @@ function main(string $siteUrl, array $argv): void
         if (!empty($front['symbol'])) { // a page about something that is not in the source of the packages
             $symbols->addTopic($front['symbol'], (string) ($front['description'] ?? throw new BuildFailure("content/$rel.md: a topic needs a description")));
         }
+    }
+
+    // Swerve's own docs, from the installed package, so the site says what the release does
+    $version = \Composer\InstalledVersions::getPrettyVersion('phasync/swerve');
+    $page    = [];
+    foreach (SWERVE_DOCS as $doc => [$rel]) {
+        $page[$doc] = '/' . $rel . '/';
+    }
+    foreach (SWERVE_DOCS as $doc => [$rel, $extra]) {
+        $md = (string) \file_get_contents(__DIR__ . "/vendor/phasync/swerve/docs/$doc.md");
+        \preg_match('~^# (.+)\n~', $md, $h1) || throw new BuildFailure("swerve docs/$doc.md: no title");
+        $md = \substr($md, \strlen($h1[0]));
+        \preg_match('~^\s*([^\n#`|<-][^\n]*(?:\n[^\n]+)*)~', $md, $para);
+        $lead = \trim(\preg_replace('~\s+~', ' ', \preg_replace('~\[([^\]]*)\]\([^)]*\)~', '$1', $para[1] ?? '')));
+        $md   = \preg_replace_callback('~\]\((?![a-z]+:|#)([^)#\s]+)(#[^)\s]*)?\)~', static function ($m) use ($page, $version, $doc) {
+            $name = \basename($m[1], '.md');
+            if (\str_ends_with($m[1], '.md') && !\str_contains($m[1], '/') && isset($page[$name])) {
+                return '](' . $page[$name] . ($m[2] ?? '') . ')';
+            }
+            return "](https://github.com/phasync/swerve/blob/$version/docs/{$m[1]}" . ($m[2] ?? '') . ')';
+        }, $md);
+        $front = ['title' => $h1[1], 'description' => \preg_replace('~(?<=[.:])\s.*$~', '', $lead) ?: $h1[1], 'status' => 'stable', ...$extra];
+        [, $html] = Markdown::file($md);
+        $parsed[$rel] = [$front, $html, $md];
     }
 
     foreach ($parsed as $rel => [$front, $html, $raw]) {

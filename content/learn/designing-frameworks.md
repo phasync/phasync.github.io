@@ -4,7 +4,7 @@ description: "A boot phase that ends, a container that closes, a scope per reque
 status: draft
 order: 10
 project: swerve
-topic: frameworks
+topic: context-switching
 role: concept
 ---
 
@@ -69,4 +69,4 @@ A scoped service that needs a singleton gets it from the container; a singleton 
 
 Some state lives where a framework cannot scope it: a static property in a library you do not own. A reset hook (Octane's listeners, Symfony's `kernel.reset`, Yii's `reset` callbacks) puts it back after each request. That is sound when requests are served one after another, and it is what the serializing adapters rely on. Each such hook is a place where a request can leave something behind, or see another's.
 
-Previous: [Long-lived connections](/learn/long-lived-connections/) · Next: [Case study: Laravel](/learn/laravel/)
+Previous: [Long-lived connections](/learn/long-lived-connections/)

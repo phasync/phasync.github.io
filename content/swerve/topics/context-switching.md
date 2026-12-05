@@ -5,4 +5,4 @@ order: 6
 status: draft
 ---
 
-Code outside the handler closure in `swerve.php` runs once, when the worker starts: the application, its configuration, its database connections. Code inside the closure runs once per request, in its own coroutine, and anything it keeps in a local variable or a property it allocated there belongs to that request alone — something shared between requests has to live in whatever survives the closure, such as `Swerve::cache()` or a service started from `swerve.php`. See [After the response](/guides/after-the-response/) and [Write sequential PHP](/guides/sequential-php/).
+What `swerve.php` does before it takes requests with [[Swerve::accept]] runs once per worker: configuration, connections, coroutines that live as long as the worker. Each request then runs as under PHP-FPM, with its own superglobals, session, headers and output, while objects built at startup are shared by every request that worker serves. See [swerve.php is your application's bootstrap](/guides/bootstrap/) and [How swerve runs your application](/guides/how-it-runs/).

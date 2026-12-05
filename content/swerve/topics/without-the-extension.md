@@ -1,8 +1,8 @@
 ---
-title: "Without the extension"
-summary: "Write sequential PHP that stays concurrent."
+title: "The phasync extension"
+summary: "The phasync extension: what Swerve needs it for."
 order: 8
 status: draft
 ---
 
-Everything in Swerve works without the phasync extension: a handler written with `phasync::sleep()`, `phasync::readable()`/`writable()`, channels, and the primitives built on them stays concurrent either way. What changes without the extension is how much of the rest of PHP — plain `sleep()`, PDO, mysqli, curl, files — cooperates on its own, and how many connections a worker can hold. See [Write sequential PHP](/guides/sequential-php/) and [The phasync extension](/library/ext-phasync/).
+Swerve requires the phasync extension and installs it itself, as a prebuilt binary, the first time it runs; the extension makes plain `sleep()`, sockets, PDO, mysqli, curl and files wait cooperatively, so code written for PHP-FPM does not block a worker. phasync on its own, outside Swerve, works without it. See [Production](/get-started/deploy/) and [The phasync extension](/library/ext-phasync/).

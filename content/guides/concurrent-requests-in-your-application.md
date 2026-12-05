@@ -1,6 +1,6 @@
 ---
 title: "Making your application safe for concurrent requests"
-description: "An adapter running your framework correctly under Swerve doesn't make your own code safe for requests that overlap. The checklist, with a fix for each item."
+description: "A framework that keeps its own state per request doesn't make your own code safe for requests that overlap. The checklist, with a fix for each item."
 status: draft
 order: 1
 see_also:
@@ -12,7 +12,7 @@ topic: context-switching
 role: guide
 ---
 
-The framework adapter pages describe what the framework itself keeps safe between overlapping requests. None of that covers code you wrote on top of it: a middleware with a property, a container definition that hands out the same instance to everyone, a cache you built as a static array. This page is the checklist for that code, with a fix for each item.
+When requests overlap in one worker (a `swerve.php` that accepts requests concurrently), what the framework keeps per request does not cover code you wrote on top of it: a middleware with a property, a container definition that hands out the same instance to everyone, a cache you built as a static array. This page is the checklist for that code, with a fix for each item.
 
 [phasync/doctor](https://github.com/phasync/doctor) finds the candidates for you. It reads your code without running it and reports each one with the sites that write and read it, the question to answer about it and ready code for each fix:
 

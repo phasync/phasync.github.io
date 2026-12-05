@@ -162,7 +162,8 @@ final class Model
             while ($queue && \count($running) < 8) {
                 $file = \array_key_first($queue);
                 $job  = \array_shift($queue);
-                $p    = \proc_open([\PHP_BINARY, '-d', 'display_errors=1', '-d', 'log_errors=0', '-d', 'auto_prepend_file=' . \dirname(__DIR__) . '/vendor/autoload.php', $job['path']], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $job['root']);
+                // vendor/bin/php: PHP with the extensions composer-pie installed for this project (swerve needs them)
+                $p    = \proc_open([\is_file(\dirname(__DIR__) . '/vendor/bin/php') ? \dirname(__DIR__) . '/vendor/bin/php' : \PHP_BINARY, '-d', 'apc.enable_cli=1', '-d', 'display_errors=1', '-d', 'log_errors=0', '-d', 'auto_prepend_file=' . \dirname(__DIR__) . '/vendor/autoload.php', $job['path']], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $job['root']);
                 \stream_set_blocking($pipes[1], false);
                 \stream_set_blocking($pipes[2], false);
                 $running[$file] = ['p' => $p, 'pipes' => $pipes, 'out' => '', 'start' => \microtime(true)];
@@ -270,7 +271,7 @@ final class Model
      */
     private function changelog(string $project): array
     {
-        $root  = ['phasync' => '/home/frode/dev/phasync', 'swerve' => '/home/frode/dev/swerve'][$project];
+        $root  = __DIR__ . '/../vendor/phasync/' . $project;
         $read  = static fn (string $f): ?string => \is_file("$root/$f") ? (string) \file_get_contents("$root/$f") : null;
         $md    = $read('CHANGELOG.md');
         $out   = ['html' => null, 'releases' => [], 'pages' => []];

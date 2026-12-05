@@ -13,23 +13,25 @@ It waits with epoll instead of `stream_select()`, so a process can watch any num
 
 ## Getting it
 
-ext-phasync is open source, MIT, at [github.com/phasync/ext-phasync](https://github.com/phasync/ext-phasync). Release packages of `phasync/phasync` carry prebuilt binaries under `ext/`: PHP 8.3, 8.4 and 8.5 NTS, on Linux x86-64 and aarch64 (glibc or musl) and macOS arm64 and x86-64. It needs PHP 8.3 or later; phasync itself runs on PHP 8.2 without it.
+ext-phasync is open source, MIT, at [github.com/phasync/ext-phasync](https://github.com/phasync/ext-phasync). Release packages of `phasync/phasync` carry prebuilt binaries under `ext/`: PHP 8.3 to 8.6, NTS and ZTS, on Linux x86-64 and aarch64 (glibc or musl) and macOS arm64 and x86-64. It needs PHP 8.3 or later; phasync itself also runs on PHP 8.2, without it. Swerve installs and loads it itself.
 
 ## Loading it
 
 - `vendor/bin/phasync script.php` loads the bundled binary for a CLI script.
 - `phasync\ext\ensure_loaded();` as the first line of a CLI script loads it, restarting the process once.
-- `pie install phasync/ext-phasync` builds it from source and enables it in `php.ini`, for every SAPI including PHP-FPM.
+- `pie install phasync/ext-phasync` installs the prebuilt binary for your PHP (building from source where there is none) and enables it in `php.ini`, for every SAPI including PHP-FPM. Its warning that build tools are missing does not matter when it uses a prebuilt binary.
+
+`php --ri phasync` (or `vendor/bin/phasync --ri phasync`) shows whether it is loaded.
 
 ## Versions
 
-phasync 2.x works with extension 2.x. Loading a mismatched pair throws a `RuntimeException` naming both versions.
+The extension's major and minor version must match phasync's: phasync 2.1.x needs extension 2.1.x. Loading a mismatched pair throws a `RuntimeException` naming both versions.
 
 It bundles [fiber-interop/ext-scope](https://github.com/fiber-interop/ext-scope) (the `Scope` class), or uses a separately installed ext-scope, or a PHP build that already has `Scope`, instead.
 
 ## One request per coroutine
 
-`phasync\ext\sapi()` gives output buffers, headers, `php://input`, uploaded files, and the session ($_SESSION and the session functions) their own instance per coroutine, so one worker process can run concurrent requests. Session handlers may suspend; concurrent requests that use sessions need `sapi()` — Swerve does.
+Giving each coroutine its own output buffers, headers, `php://input`, uploaded files and session, so one process can run concurrent requests, is ext-swerve's `Swerve\ext\sapi()`, a separate extension ([github.com/phasync/ext-swerve](https://github.com/phasync/ext-swerve)) that Swerve installs with ext-phasync.
 
 ## Without it
 

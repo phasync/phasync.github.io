@@ -49,6 +49,6 @@ The same applies to a Server-Sent Events stream or a long poll: read what you ne
 
 ## What the callback may take
 
-The callback runs after the request that opened it has ended. Take the user and anything else you need from the request first, and pass it in; do not reach for request-bound services from inside it. The framework pages say what each adapter allows: [Laravel](/frameworks/laravel/), [Symfony](/frameworks/symfony/).
+The callback runs after the request that opened it has ended. Take the user and anything else you need from the request first, and pass it in; do not reach for request-bound services from inside it.
 
 Previous: [Connections, pools and limits](/learn/connections-and-pools/) · Next: [Designing a framework for concurrent requests](/learn/designing-frameworks/)

@@ -5,4 +5,4 @@ order: 3
 status: draft
 ---
 
-`Swerve::publish()` and `Swerve::subscribe()` move a message between workers; a request that keeps a [[WebSocket]] or a [[ServerSentEvents]] stream open relays what it receives to its own browser. See [Realtime: SSE and WebSockets](/guides/realtime/) for both as complete chat rooms, and [OrderedChannel](/advanced/ordered-channel/) for when the order between publishers also matters.
+A request upgraded with [[Swerve::upgrade]] keeps a [[WebSocket]] or a [[ServerSentEvents]] stream open; [[Swerve::publish]] and [[Swerve::subscribe]] carry messages between workers to it. See [Realtime](/guides/realtime/) and [WebSockets and Server-Sent Events](/guides/websocket/).

@@ -6,6 +6,50 @@ final class Render
     public const KIT = '/home/frode/dev/phasync.dev/public/assets';
     public const PROJECTS = ['phasync' => 'phasync', 'swerve' => 'Swerve'];
     /** Topic slugs that changed after publishing: project => old => new; the old URL gets a redirect stub. */
+    /** Pages that are gone (the 0.1 adapters, their case studies, removed APIs): where their URLs lead now. */
+    private const REMOVED = [
+        '/frameworks/' => '/get-started/run-your-app/',
+        '/frameworks/cakephp/' => '/get-started/run-your-app/',
+        '/frameworks/codeigniter/' => '/get-started/run-your-app/',
+        '/frameworks/laminas/' => '/get-started/run-your-app/',
+        '/frameworks/laravel/' => '/get-started/run-your-app/',
+        '/frameworks/psr-15/' => '/get-started/run-your-app/',
+        '/frameworks/symfony/' => '/get-started/run-your-app/',
+        '/frameworks/yii/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/cakephp/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/codeigniter/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/laminas/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/frameworks-laravel/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/psr-15/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/symfony/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/yii/' => '/get-started/run-your-app/',
+        '/swerve/manual/frameworks/' => '/get-started/run-your-app/',
+        '/topics/swerve/frameworks/' => '/get-started/run-your-app/',
+        '/learn/laravel/' => '/learn/designing-frameworks/',
+        '/learn/laravel-caches/' => '/learn/designing-frameworks/',
+        '/learn/laravel-container/' => '/learn/designing-frameworks/',
+        '/learn/laravel-toggles/' => '/learn/designing-frameworks/',
+        '/learn/laravel-views/' => '/learn/designing-frameworks/',
+        '/swerve/manual/frameworks/laravel/' => '/learn/designing-frameworks/',
+        '/swerve/manual/frameworks/laravel-caches/' => '/learn/designing-frameworks/',
+        '/swerve/manual/frameworks/laravel-container/' => '/learn/designing-frameworks/',
+        '/swerve/manual/frameworks/laravel-toggles/' => '/learn/designing-frameworks/',
+        '/swerve/manual/frameworks/laravel-views/' => '/learn/designing-frameworks/',
+        '/swerve/manual/frameworks/designing-frameworks/' => '/learn/designing-frameworks/',
+        '/advanced/claims/' => '/topics/swerve/coordination-across-workers/',
+        '/advanced/ordered-channel/' => '/topics/swerve/coordination-across-workers/',
+        '/swerve/manual/coordination-across-workers/claims/' => '/topics/swerve/coordination-across-workers/',
+        '/swerve/manual/coordination-across-workers/ordered-channel/' => '/topics/swerve/coordination-across-workers/',
+        '/get-started/dev-server/' => '/get-started/command-line/',
+        '/swerve/get-started/dev-server/' => '/get-started/command-line/',
+        '/guides/after-the-response/' => '/guides/requests-and-responses/',
+        '/swerve/manual/request-handlers/after-the-response/' => '/guides/requests-and-responses/',
+        '/guides/production/' => '/get-started/deploy/',
+        '/swerve/manual/production/production/' => '/get-started/deploy/',
+        '/guides/sequential-php/' => '/topics/swerve/without-the-extension/',
+        '/swerve/manual/without-the-extension/sequential-php/' => '/topics/swerve/without-the-extension/',
+    ];
+
     public const RENAMED_TOPICS = [
         'phasync' => ['extension-and-event-loop' => 'blocking-calls-and-the-extension', 'contexts' => 'scopes-and-frames'],
         'swerve'  => ['publish-and-subscribe' => 'coordination-across-workers', 'code-that-needs-no-extension' => 'without-the-extension'],
@@ -61,6 +105,9 @@ final class Render
             }
             $this->map[$url] = 'section' === $pg['kind'] ? ('/get-started/' === $url ? '/swerve/get-started/' : '/swerve/manual/') : '/swerve' . $url;
         }
+        foreach (self::REMOVED as $old => $to) {
+            $this->map[$old] ??= $this->map[$to] ?? $to;
+        }
     }
 
     public function fix(string $html): string
@@ -71,7 +118,7 @@ final class Render
     /** The package README's first paragraph (as HTML) and first php code block: the landing page's only content. */
     private function readme(string $p): array
     {
-        $md = (string) @\file_get_contents(['phasync' => '/home/frode/dev/phasync/README.md', 'swerve' => '/home/frode/dev/swerve/README.md'][$p]);
+        $md = (string) @\file_get_contents(['phasync' => __DIR__ . '/../vendor/phasync/phasync/README.md', 'swerve' => __DIR__ . '/../vendor/phasync/swerve/README.md'][$p]);
         $md = \preg_replace('~^(?:!\[|#|\[!\[|<).*$~m', '', $md);
         \preg_match('~^(\S[^\n]*(?:\n(?!```|\n)[^\n]+)*)~m', $md, $para);
         \preg_match('~```php\n(.*?)```~s', $md, $code);
@@ -98,13 +145,13 @@ final class Render
             . '<p class="for">The coroutine library. <code>go()</code> and <code>await()</code> on PHP\'s own Fibers, with timeouts and cancellation. No promises.</p>'
             . '<ul><li>One <code>phasync::run()</code> call is a complete program</li><li>Runs under PHP-FPM, the CLI, or Swerve</li></ul>'
             . '<p><code>composer require phasync/phasync</code></p></div>'
-            . '<div class="plan featured"><h3>ext-phasync <span class="badge">v2.0.0</span></h3>'
-            . '<p class="for">The optional extension. PDO, mysqli, curl, file I/O and <code>sleep()</code> become cooperative inside a coroutine instead of blocking the worker &mdash; no rewrite.</p>'
+            . '<div class="plan featured"><h3>ext-phasync' . (($x = $this->version('phasync')) ? ' <span class="badge">v' . e(\preg_replace('~^(\d+\.\d+).*~', '$1', $x)) . '</span>' : '') . '</h3>'
+            . '<p class="for">The optional extension, as prebuilt binaries for PHP 8.3 to 8.6. PDO, mysqli, curl, file I/O and <code>sleep()</code> become cooperative inside a coroutine instead of blocking the worker &mdash; no rewrite.</p>'
             . '<ul><li>Epoll instead of <code>stream_select()</code></li><li>Bundles the <code>Scope</code> class, the per-request identity that request-scoped state is keyed on</li></ul>'
             . '<p><a href="/library/ext-phasync/">The phasync extension &rarr;</a></p></div>'
             . '<div class="plan"><h3>Swerve' . $v('swerve') . '</h3>'
             . '<p class="for">The application server. Long requests, Server-Sent Events and WebSocket, in the framework you already use.</p>'
-            . '<ul><li>Boots your app once, serves many requests per worker</li><li>Adapters for Laravel, Symfony, Yii and more</li></ul>'
+            . '<ul><li>Runs an application written for PHP-FPM as it is: <code>vendor/bin/swerve -S public</code></li><li>Installs and loads the extension itself</li></ul>'
             . '<p><a href="/swerve/">Swerve &rarr;</a></p></div>'
             . '</div>'
             . '<p>Start with phasync alone inside an application you already run under PHP-FPM, to overlap one function\'s own API calls or queries. Reach for Swerve when you want every request handled concurrently, not only that one function.</p>'
@@ -117,9 +164,9 @@ final class Render
     {
         return '<h2 id="why-swerve">Why Swerve</h2><ul>'
             . '<li><b>Connections that stay open.</b> Server-Sent Events, WebSocket and long polling from an ordinary request handler, and publish/subscribe between workers &mdash; no separate Node or Go service.</li>'
-            . '<li><b>Boot once, serve forever.</b> The framework, routes and connection pools build once per worker, which then serves thousands of requests and connections.</li>'
+            . '<li><b>Boot once, or start clean.</b> A worker keeps the application loaded between requests, or runs each request from a fresh start as PHP-FPM does: your choice in <code>swerve.php</code>.</li>'
             . '<li><b>Isolated requests.</b> Each request runs in a <code>Scope</code> of its own, so request-scoped state stays separate even with thousands in flight.</li>'
-            . '<li><b>Frameworks, not a rewrite.</b> One adapter per framework runs your existing application; some serve requests concurrently within a worker, some one at a time. <a href="/swerve/manual/frameworks/">Which adapters overlap requests</a>.</li>'
+            . '<li><b>Your application as it is.</b> An application that runs under PHP-FPM runs under Swerve unchanged: <a href="/get-started/run-your-app/">Running an existing application</a>.</li>'
             . '</ul>';
     }
 

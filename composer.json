@@ -4,20 +4,24 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": ">=8.3",
         "league/commonmark": "^2.5",
         "symfony/yaml": "^6.4 || ^7.0",
         "phpdocumentor/reflection-docblock": "^5.6"
     },
     "require-dev": {
-        "phasync/phasync": "^2.0",
-        "phasync/swerve": "^0.1",
+        "phasync/phasync": "^2.1",
+        "phasync/swerve": "^0.3",
         "phasync/http-client": "^2.0"
     },
     "config": {
         "preferred-install": {
             "phasync/*": "source",
             "*": "dist"
+        },
+        "platform": {
+            "ext-phasync": "2.1.0",
+            "ext-swerve": "0.1.0"
         }
     }
 }

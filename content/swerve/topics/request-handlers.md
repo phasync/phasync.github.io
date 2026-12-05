@@ -1,8 +1,8 @@
 ---
 title: "Request handlers"
-summary: "What the application returns, and how a request meets it."
+summary: "What swerve.php does with each request."
 order: 1
 status: draft
 ---
 
-The application returns a [[RequestHandler]] wrapping a closure; swerve calls it once per HTTP exchange with a [[ClientRequest]] to read the request and write the response on. The closure may keep the request open for as long as it likes — an event stream, a slow download — simply by not returning. See [Run your application](/swerve/get-started/run-your-app/).
+A worker runs `swerve.php`, which takes requests with [[Swerve::accept]]: every request as it comes, one at a time with the application kept loaded, or one per run, starting over clean as under PHP-FPM. The handler is a script, a closure, or a PSR-7 closure; [[Swerve::upgrade]] takes a connection off a request for Server-Sent Events, a WebSocket or the raw [[ClientRequest]]. See [Running an existing application](/get-started/run-your-app/) and [Requests and responses](/guides/requests-and-responses/).

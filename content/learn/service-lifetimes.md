@@ -44,6 +44,6 @@ Scope::get(CurrentUser::class)->name;                              // anywhere l
 
 ## In the frameworks
 
-Each framework spells the lifetimes its own way: Laravel's `scoped()`, Symfony's services and `kernel.reset`, Yii's `reset` callbacks. What the adapter does with them is on the framework's page: [Laravel](/frameworks/laravel/), [Symfony](/frameworks/symfony/), [Yii](/frameworks/yii/). <!-- TODO-verify: the Laravel adapter's tests pin that a scoped() service is new for every request (tests/Fixtures/routes/swerve-tests.php, the 'scoped' probe); not run here -->
+Each framework spells the lifetimes its own way: Laravel's `scoped()`, Symfony's services and `kernel.reset`, Yii's `reset` callbacks.
 
 Previous: [Per-request state](/learn/per-request-state/) · Next: [Captive dependencies](/learn/captive-dependencies/)
