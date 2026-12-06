@@ -5,7 +5,7 @@ final class Render
 {
     /** The design kit (from phasync.dev's design work): copied into public/assets. */
     public const KIT = __DIR__ . '/../assets';
-    public const PROJECTS = ['phasync' => 'phasync', 'swerve' => 'Swerve'];
+    public const PROJECTS = Model::PROJECTS;
     /** Topic slugs that changed after publishing: project => old => new; the old URL gets a redirect stub. */
     /** Pages that are gone (the 0.1 adapters, their case studies, removed APIs): where their URLs lead now. */
     private const REMOVED = [
@@ -101,8 +101,8 @@ final class Render
             }
         }
         foreach ($this->pages as $url => $pg) {
-            if (isset($this->map[$url]) || '/' === $url || $pg['symbol']) {
-                continue;
+            if (isset($this->map[$url]) || '/' === $url || $pg['symbol'] || isset(self::PROJECTS[\explode('/', $url)[1]])) {
+                continue;   // (a page under /<project>/ is where it is)
             }
             $project         = \str_starts_with($url, '/get-started/') ? ($pg['front']['project'] ?? 'swerve') : 'swerve';
             $this->map[$url] = 'section' === $pg['kind'] ? ('/get-started/' === $url ? '/swerve/get-started/' : '/swerve/manual/') : "/$project$url";
@@ -120,7 +120,7 @@ final class Render
     /** The package README's first paragraph (as HTML) and first php code block: the landing page's only content. */
     private function readme(string $p): array
     {
-        $md = (string) @\file_get_contents(['phasync' => __DIR__ . '/../vendor/phasync/phasync/README.md', 'swerve' => __DIR__ . '/../vendor/phasync/swerve/README.md'][$p]);
+        $md = (string) @\file_get_contents(__DIR__ . "/../vendor/phasync/$p/README.md");
         $md = \preg_replace('~^(?:!\[|#|\[!\[|<).*$~m', '', $md);
         \preg_match('~^(\S[^\n]*(?:\n(?!```|\n)[^\n]+)*)~m', $md, $para);
         \preg_match('~```php\n(.*?)```~s', $md, $code);
@@ -157,8 +157,30 @@ final class Render
             . '<p><a href="/swerve/">Swerve &rarr;</a></p></div>'
             . '</div>'
             . '<p>Start with phasync alone inside an application you already run under PHP-FPM, to overlap one function\'s own API calls or queries. Reach for Swerve when you want every request handled concurrently, not only that one function.</p>'
+            . $this->chooser()
             . '<h2 id="fiber-interop">phasync and fiber-interop</h2>'
             . '<p><a href="https://github.com/fiber-interop">fiber-interop</a> is a shared concurrency API (<code>fiber\\go()</code>, <code>fiber\\await()</code> and the rest) that runs unchanged on phasync, Revolt, AMPHP, ReactPHP, Swoole or TrueAsync, picked by installing one adapter package. The <a href="https://github.com/fiber-interop/phasync">fiber-interop/phasync</a> adapter runs it on phasync\'s event loop. fiber-interop\'s own <a href="https://fiber-interop.github.io/#adapter">adapter guide</a> names phasync as the one to start with if you have no event loop of your own yet, calling it &quot;a complete runtime with nothing else to configure&quot;. A library written against <code>fiber-interop/api</code> runs on phasync without depending on it directly.</p>';
+    }
+
+    /** "Which package do I need?": one line per package, each to where it starts. */
+    private function chooser(): string
+    {
+        $rows = [
+            ['phasync/phasync', 'Coroutines in plain PHP: run API calls, queries and I/O side by side, under PHP-FPM, the CLI or Swerve.', $this->startUrl('phasync')],
+            ['ext-phasync', 'Optional and faster: PDO, mysqli, curl, file I/O and <code>sleep()</code> wait cooperatively with no code changes, on epoll.', '/library/ext-phasync/'],
+            ['phasync/swerve', 'The application server: every request concurrent, with Server-Sent Events, WebSocket and publish/subscribe.', $this->startUrl('swerve')],
+            ['phasync/tui', 'Terminal user interfaces built on a terminal emulator: windows, widgets, and real programs in panes.', $this->startUrl('tui')],
+            ['phasync/hooked', 'Cooperative userland replacements for blocking functions, for where ext-phasync cannot be loaded.', $this->startUrl('hooked')],
+            ['ext-swerve', 'The extension Swerve runs requests with: one PHP request per coroutine, as a SAPI would. Swerve installs it for you.', 'https://github.com/phasync/ext-swerve#readme'],
+            ['charm/composer-pie', 'Installs PHP extensions into your project, not the system PHP: how Swerve gets its extensions.', 'https://github.com/charm-php/composer-pie#readme'],
+            ['fiber-interop/scope', 'The <code>Scope</code> class: which request or job code belongs to. Native extension when loaded, polyfill otherwise.', 'https://github.com/fiber-interop/scope#readme'],
+        ];
+        $h = '<h2 id="which-package">Which package do I need?</h2><div class="table-wrap"><table><thead><tr><th>Package</th><th>For</th></tr></thead><tbody>';
+        foreach ($rows as [$name, $for, $url]) {
+            $h .= '<tr><td class="nw"><a href="' . e($url) . '"><code>' . e($name) . '</code></a></td><td>' . $for . '</td></tr>';
+        }
+
+        return $h . '</tbody></table></div>';
     }
 
     /** Why Swerve exists, for its own landing page: the problem it solves, not just the one-line example. */
@@ -170,6 +192,12 @@ final class Render
             . '<li><b>Isolated requests.</b> Each request runs in a <code>Scope</code> of its own, so request-scoped state stays separate even with thousands in flight.</li>'
             . '<li><b>Your application as it is.</b> An application that runs under PHP-FPM runs under Swerve unchanged: <a href="/get-started/run-your-app/">Running an existing application</a>.</li>'
             . '</ul>';
+    }
+
+    /** Whether the project has a reference (its symbols are in symbols.php): the Index, and the Examples taken from it. */
+    public function hasIndex(string $p): bool
+    {
+        return [] !== $this->m['projects'][$p]['index']['symbols'];
     }
 
     /** The first page of the Get started path: what the sub-navigation links to. */
@@ -279,7 +307,7 @@ final class Render
         $h = '<h2 id="' . $id . '">' . e($title) . '</h2><div class="seealso"><ul>';
         foreach ($list as $x) {
             $label = ($x['code'] ?? false) ? '<code>' . e($x['name']) . '</code>' : e($x['name']);
-            $h .= '<li>' . (($x['url'] ?? null) && (isset($this->map[$x['url']]) || \preg_match('~^(?:https?:|/(?:phasync|swerve)/)~', $x['url'])) ? '<a href="' . ($this->map[$x['url']] ?? $x['url']) . '">' . $label . '</a>' : $label) . '<span>' . inline(\ucfirst($x['desc'] ?? '')) . '</span></li>';
+            $h .= '<li>' . (($x['url'] ?? null) && (isset($this->map[$x['url']]) || \preg_match('~^(?:https?:|/(?:' . \implode('|', \array_keys(self::PROJECTS)) . ')/)~', $x['url'])) ? '<a href="' . ($this->map[$x['url']] ?? $x['url']) . '">' . $label . '</a>' : $label) . '<span>' . inline(\ucfirst($x['desc'] ?? '')) . '</span></li>';
         }
 
         return $h . '</ul></div>';
@@ -382,14 +410,14 @@ final class Render
             $this->page("/$p/", ['project' => $p, 'title' => $N, 'desc' => \trim(\strip_tags($lead)), 'crumbs' => [], 'sub' => null, 'sidebar' => false,
                 'body' => "<h1>$N</h1>" . \preg_replace('~^<p>~', '<p class="lead">', $lead) . ('' !== $code ? \trim(Markdown::code($code, 'php')) : '')
                     . "<p><a class=\"btn btn-primary\" href=\"/$p/get-started/\">Get started</a> <a class=\"btn btn-secondary\" href=\"/$p/manual/\">Read the manual</a></p>"
-                    . ('phasync' === $p ? $this->phasyncHome() : $this->swerveHome())]);
+                    . match ($p) { 'phasync' => $this->phasyncHome(), 'swerve' => $this->swerveHome(), default => '' }]);
             $this->count('landing');
             $gs = $proj['getStarted'];
             $this->page("/$p/get-started/", ['project' => $p, 'title' => 'Get started', 'desc' => 'From install to a running application.', 'crumbs' => [...$base, ['Get started', null]], 'sub' => 'get-started',
                 'body' => "<p class=\"eyebrow\">$N</p><h1>Get started</h1><p class=\"lead\">From install to a running application.</p>" . $this->listing(\array_map(fn ($g) => ["/$p" . $g['url'], $g['title'], $g['summary'], false], $gs))]);
             foreach ($gs as $i => $g) {
                 $this->page("/$p" . $g['url'], ['project' => $p, 'title' => $g['title'], 'desc' => $g['summary'], 'sub' => 'get-started',
-                    'body' => '<p class="eyebrow">Get started</p><h1>' . e($g['title']) . '</h1><p class="lead">' . inline($g['summary']) . '</p>' . $this->pages[$g['url']]['html'],
+                    'body' => '<p class="eyebrow">Get started</p><h1>' . e($g['title']) . '</h1><p class="lead">' . inline($g['summary']) . '</p>' . $this->pages[$g['page']]['html'],
                     'crumbs' => [...$base, ['Get started', "/$p/get-started/"], [$g['title'], null]],
                     'prev' => $i ? ['url' => "/$p" . $gs[$i - 1]['url'], 'title' => $gs[$i - 1]['title']] : null, 'next' => isset($gs[$i + 1]) ? ['url' => "/$p" . $gs[$i + 1]['url'], 'title' => $gs[$i + 1]['title']] : null]);
                 $this->count('get-started');
@@ -551,11 +579,13 @@ final class Render
                     'tree' => $proj['sidebars']['' === $seg ? 'symbols' : 'symbols/' . \rtrim($seg, '/')],
                     'crumbs' => '' === $seg ? [[$N, "/$p/"], ['Index', null]] : [[$N, "/$p/"], ['Index', "/$p/symbols/"], [$title, null]]]);
             }
+            if ($this->hasIndex($p)) {
             $b = "<p class=\"eyebrow\">$N</p><h1>Examples</h1><p class=\"lead\">Every example by topic, with the page it belongs to.</p>";
             foreach ($proj['manual'] as $t) {
                 $t['examples'] && $b .= "<h2 id=\"{$t['slug']}\"><a href=\"/$p/manual/{$t['slug']}/examples/\">" . e($t['title']) . '</a></h2>' . $this->listing(\array_map(fn ($e) => [$this->map[$e['symbolUrl']] . '#ex-' . $e['n'], $e['symbol'], $e['caption'], true], $t['examples']));
             }
             $this->page("/$p/examples/", ['project' => $p, 'title' => 'Examples', 'desc' => 'Every example by topic.', 'body' => $b, 'crumbs' => [[$N, "/$p/"], ['Examples', null]], 'sub' => 'symbols']);
+            }
             $cl = $proj['changelog'];
             $b = "<p class=\"eyebrow\">$N</p><h1>Changelog</h1>" . ($cl['html'] ?? '<p class="lead">The changelog is not published yet.</p><span class="badge">draft</span>');
             $this->page("/$p/changelog/", ['project' => $p, 'title' => 'Changelog', 'desc' => 'What changed in each release.', 'body' => $b, 'crumbs' => [[$N, "/$p/"], ['Changelog', null]], 'sub' => 'changelog', 'rail' => false]); // the sidebar lists the releases

@@ -12,7 +12,9 @@
     "require-dev": {
         "phasync/phasync": "^2.1",
         "phasync/swerve": "^0.3",
-        "phasync/http-client": "^2.0"
+        "phasync/http-client": "^2.0",
+        "phasync/tui": "^0.1",
+        "phasync/hooked": "^0.1"
     },
     "config": {
         "preferred-install": {
