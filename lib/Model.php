@@ -153,20 +153,30 @@ final class Model
         return $out;
     }
 
-    /** `php -d display_errors=1 path` from the package root, the docs repo's vendor/autoload.php prepended, at most 8 at once, 20 s each. */
+    /**
+     * `php -d display_errors=1 path` from the package root, the docs repo's vendor/autoload.php prepended, at most 8 at once, 20 s each.
+     * Each runs in a process group of its own (setsid), which is killed when it ends or times out: a server an example
+     * started goes with it. Should the build itself die, tools/reaper.php kills the groups still running.
+     */
     private function run(array $jobs): array
     {
         $results = $running = [];
         $queue   = $jobs;
+        $list    = (string) \tempnam(\sys_get_temp_dir(), 'site-example-groups-');
+        $reaper  = \proc_open(['setsid', \PHP_BINARY, __DIR__ . '/../tools/reaper.php', $list], [0 => ['pipe', 'r']], $reaperIn);
+        $listed  = static function () use (&$running, $list): void {
+            \file_put_contents($list, \implode('', \array_map(static fn ($r) => $r['pgid'] . "\n", $running)));
+        };
         while ($queue || $running) {
             while ($queue && \count($running) < 8) {
                 $file = \array_key_first($queue);
                 $job  = \array_shift($queue);
                 // vendor/bin/php: PHP with the extensions composer-pie installed for this project (swerve needs them)
-                $p    = \proc_open([\is_file(\dirname(__DIR__) . '/vendor/bin/php') ? \dirname(__DIR__) . '/vendor/bin/php' : \PHP_BINARY, '-d', 'apc.enable_cli=1', '-d', 'display_errors=1', '-d', 'log_errors=0', '-d', 'auto_prepend_file=' . \dirname(__DIR__) . '/vendor/autoload.php', $job['path']], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $job['root']);
+                $p    = \proc_open(['setsid', \is_file(\dirname(__DIR__) . '/vendor/bin/php') ? \dirname(__DIR__) . '/vendor/bin/php' : \PHP_BINARY, '-d', 'apc.enable_cli=1', '-d', 'display_errors=1', '-d', 'log_errors=0', '-d', 'auto_prepend_file=' . \dirname(__DIR__) . '/vendor/autoload.php', $job['path']], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $job['root']);
                 \stream_set_blocking($pipes[1], false);
                 \stream_set_blocking($pipes[2], false);
-                $running[$file] = ['p' => $p, 'pipes' => $pipes, 'out' => '', 'start' => \microtime(true)];
+                $running[$file] = ['p' => $p, 'pipes' => $pipes, 'out' => '', 'start' => \microtime(true), 'pgid' => \proc_get_status($p)['pid']];
+                $listed();
             }
             foreach ($running as $file => &$r) {
                 foreach ([1, 2] as $i) {
@@ -175,10 +185,8 @@ final class Model
                 $status  = \proc_get_status($r['p']);
                 $elapsed = \microtime(true) - $r['start'];
                 $timeout = $status['running'] && $elapsed > self::EXAMPLE_TIMEOUT;
-                if ($timeout) {
-                    \proc_terminate($r['p'], 9);
-                }
                 if (!$status['running'] || $timeout) {
+                    @\posix_kill(-$r['pgid'], \SIGKILL); // what is left of its group: the example, if it timed out, and its servers
                     foreach ([1, 2] as $i) {
                         $r['out'] .= (string) \stream_get_contents($r['pipes'][$i]);
                         \fclose($r['pipes'][$i]);
@@ -187,11 +195,14 @@ final class Model
                     $exit = $timeout ? null : $status['exitcode'];
                     $results[$file] = ['output' => $r['out'], 'exit' => $exit, 'ok' => !$timeout && 0 === $exit, 'timeout' => $timeout, 'seconds' => \round($elapsed, 2)];
                     unset($running[$file]);
+                    $listed();
                 }
             }
             unset($r);
             $running && \usleep(20000);
         }
+        \fclose($reaperIn[0]);
+        \proc_close($reaper);
 
         return $results;
     }
