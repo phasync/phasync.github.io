@@ -9,4 +9,7 @@ return [
     'phasync/phasync',
     'phasync/swerve',
     'phasync/http-client',
+    // sections of their own (Symbols::SECTIONS): their short names do not compete with the ones above
+    'phasync/tui',
+    'phasync/hooked',
 ];

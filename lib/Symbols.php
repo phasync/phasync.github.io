@@ -24,6 +24,16 @@ final class Symbols
     /** @var array<string, list<string>> short name => the full names of the classes and functions with it */
     public array $short = [];
 
+    /**
+     * The packages whose reference has a section of its own (the URL /<section>/<Name>/), added after
+     * the reference of phasync and Swerve was published: their short names are unique within the
+     * section only, so a name they share with phasync's moves no phasync URL.
+     */
+    public const SECTIONS = ['phasync/tui' => 'tui', 'phasync/hooked' => 'hooked'];
+
+    /** @var array<string, array<string, list<string>>> section => short name => the full names with it there */
+    public array $sectionShort = [];
+
     /** @var list<array{0: string, 1: string, 2: string, 3: string}> lint: package, kind, symbol, message */
     public array $problems = [];
 
@@ -41,6 +51,9 @@ final class Symbols
                 \array_push($paths, ...(array) $dirs);
             }
             \array_push($paths, ...($auto['classmap'] ?? []));
+            // a section's functions may be autoloaded as files (hooked's are); phasync's files stay out, as before
+            // (the directory of each: hooked's file only requires the others there)
+            isset(self::SECTIONS[$package]) && \array_push($paths, ...\array_map('dirname', $auto['files'] ?? []));
             foreach ($this->declarations($root, $paths) as [$kind, $name]) {
                 'function' === $kind ? $this->addFunction($package, $root, $name) : $this->addClass($package, $root, $name);
             }
@@ -66,14 +79,15 @@ final class Symbols
      * `Swerve::publish`, `OrderedChannel`, `phasync\Util\WaitGroup` or `\Swerve\Swerve::publish()` to the
      * symbol, or null. A short name two symbols share is an error: say which one.
      */
-    public function find(string $name): ?array
+    public function find(string $name, string $section = ''): ?array
     {
         $name = \preg_replace('/\(\)$/', '', \ltrim($name, '\\'));
         if (isset($this->all[$name])) {
             return $this->all[$name];
         }
         [$class, $member] = \array_pad(\explode('::', $name, 2), 2, null);
-        $fulls = $this->short[$class] ?? null;
+        // within a section its own names first, then phasync's and Swerve's
+        $fulls = ('' !== $section ? $this->sectionShort[$section][$class] ?? null : null) ?? $this->short[$class] ?? null;
         if (null !== $fulls && \count($fulls) > 1) {
             throw new BuildFailure("'$class' is ambiguous: " . \implode(' or ', $fulls) . '; use the full name');
         }
@@ -210,7 +224,14 @@ final class Symbols
         foreach ($methods as $m) {
             $this->all[$m['full']] = $m;
         }
-        $this->short[$rc->getShortName()][] = $name;
+        $this->registerShort($package, $rc->getShortName(), $name);
+    }
+
+    /** A class or function's short name, in the shared map or in its package's section. */
+    private function registerShort(string $package, string $short, string $full): void
+    {
+        $section = self::SECTIONS[$package] ?? '';
+        '' === $section ? $this->short[$short][] = $full : $this->sectionShort[$section][$short][] = $full;
     }
 
     private function addFunction(string $package, string $root, string $name): void
@@ -231,7 +252,7 @@ final class Symbols
             'params' => $params, 'return' => $return, 'returnDesc' => $doc['return'], 'throws' => $doc['throws'],
             'doc' => $doc, 'where' => self::where($rf, $root),
         ];
-        $this->short[$rf->getShortName()][] = $name;
+        $this->registerShort($package, $rf->getShortName(), $name);
     }
 
     private function method(string $package, string $root, ReflectionClass $rc, ReflectionMethod $rm): ?array
@@ -379,10 +400,10 @@ final class Symbols
         $out['internal'] = $d->hasTag('internal');
 
         // The tags of DOCBLOCK-STANDARD.md that phpDocumentor does not know, from the comment: a tag runs to the next tag
-        $raw = \preg_replace(['~^\s*/\*\*~', '~\*/\s*$~', '~^[ \t]*\*[ ]?~m'], '', $comment);
+        $raw = \preg_replace(['~^\s*/\*\*~u', '~\*/\s*$~u', '~^[ \t]*\*[ ]?~mu'], '', $comment);
         \preg_match_all('~^@(topic|changed|note|warning|see)[ \t]+(.*?)(?=^@|\z)~ms', $raw, $tags, \PREG_SET_ORDER);
         foreach ($tags as [, $tag, $body]) {
-            $body = \trim(\preg_replace('/\s+/', ' ', $body));
+            $body = \trim(\preg_replace('/\s+/u', ' ', $body));
             if ('topic' === $tag) {
                 $out['topic'] = $body;
             } elseif ('changed' === $tag) {
@@ -401,7 +422,7 @@ final class Symbols
         $out['fences'] = $fences[1];
 
         // The text is read from the comment itself: the library drops `{}` from a description
-        $lines = \preg_split('/\R/', \preg_replace(['~^\s*/\*\*[ \t]?~', '~\s*\*/\s*$~'], '', $comment));
+        $lines = \preg_split('/\R/u', \preg_replace(['~^\s*/\*\*[ \t]?~u', '~\s*\*/\s*$~u'], '', $comment));
         $text  = [];
         foreach ($lines as $line) {
             $line = \preg_replace('~^[ \t]*\*[ ]?~', '', $line);
@@ -410,8 +431,8 @@ final class Symbols
             }
             $text[] = $line;
         }
-        [$summary, $rest] = \array_pad(\preg_split('/\n\s*\n/', \trim(\implode("\n", $text)), 2), 2, '');
-        $out['summary']   = \trim(\preg_replace('/\s+/', ' ', $summary));
+        [$summary, $rest] = \array_pad(\preg_split('/\n\s*\n/u', \trim(\implode("\n", $text)), 2), 2, '');
+        $out['summary']   = \trim(\preg_replace('/\s+/u', ' ', $summary));
         $out['rest']      = \trim($rest, "\n");
         $out['inherit']  = ('' === $out['summary'] && '' === $out['rest']) || $d->hasTag('inheritdoc');
         foreach ($d->getTags() as $t) {
@@ -453,7 +474,22 @@ final class Symbols
                 $s['alias']  = $s['url'] !== $fqn ? $fqn : null;
                 $s['name']   = 1 === \count($fulls) ? $short : $full;
                 $s['fqnUrl'] = $fqn;
+                $s['section'] = '';
                 unset($s);
+            }
+        }
+        // a section's symbols: at /<section>/<Name>/, or /<section>/<Namespace/Name>/ for a name the section has twice; no aliases
+        foreach ($this->sectionShort as $section => $map) {
+            foreach ($map as $short => $fulls) {
+                foreach ($fulls as $full) {
+                    $s            = &$this->all[$full];
+                    $s['name']    = 1 === \count($fulls) ? $short : $full;
+                    $s['url']     = "/$section" . (1 === \count($fulls) ? "/$short/" : self::path($full));
+                    $s['fqnUrl']  = $s['url'];
+                    $s['alias']   = null;
+                    $s['section'] = $section;
+                    unset($s);
+                }
             }
         }
         $namespaces = []; // '/phasync/Util/' for phasync\Util\WaitGroup: a method with that URL would clash
@@ -476,6 +512,7 @@ final class Symbols
             $s['fqnUrl']     = $class['fqnUrl'] . $s['method'] . '/';
             $s['alias']      = $s['url'] !== $s['fqnUrl'] ? $s['fqnUrl'] : null;
             $s['classUrl']   = $class['url'];
+            $s['section']    = $class['section'];
             $s['classLabel'] = $class['name'];
             foreach ([$s['url'], $s['fqnUrl']] as $url) {
                 if (isset($namespaces[$url])) {
@@ -495,8 +532,9 @@ final class Symbols
             $own = $s['class'] ?? $s['full'];
             $ns  = \str_contains($own, '\\') ? \substr($own, 0, \strrpos($own, '\\')) : '';
 
-            $inline = function ($m) use ($ctx, $ns) {
-                $t = $this->resolve($m[1], $ctx, $ns);
+            $sec    = $s['section'] ?? '';
+            $inline = function ($m) use ($ctx, $ns, $sec) {
+                $t = $this->resolve($m[1], $ctx, $ns, $sec);
 
                 return isset($t['kind']) && 'topic' !== $t['kind'] ? '[`' . $t['name'] . '`](' . $t['url'] . ')' : '`' . \ltrim($m[1], '\\') . '`';
             };
@@ -550,7 +588,7 @@ final class Symbols
             foreach ($s['doc']['see'] as [$ref, $text, $type]) {
                 if ('url' === $type) {
                     $s['see'][] = ['name' => $ref, 'url' => $ref, 'desc' => $text, 'code' => false];
-                } elseif (null === ($t = $this->resolve($ref, $ctx, $ns))) {
+                } elseif (null === ($t = $this->resolve($ref, $ctx, $ns, $s['section'] ?? ''))) {
                     $this->problem($s, 'see', "@see $ref does not resolve ($at)");
                 } else {
                     if ('topic' === ($t['kind'] ?? null)) { // a topic has no page of its own: shown as plain text
@@ -569,21 +607,27 @@ final class Symbols
      * a PHP symbol that exists but has no page here, or null. `$class` is where the docblock is, so
      * that `seek()` finds the method of the class it is written in.
      */
-    private function resolve(string $ref, ?string $class, string $ns): ?array
+    private function resolve(string $ref, ?string $class, string $ns, string $section = ''): ?array
     {
         $ref = \preg_replace('/\(\)$/', '', \ltrim($ref, '\\'));
         if (!\str_contains($ref, '::') && null !== $class && isset($this->all["$class::$ref"])) {
             return $this->all["$class::$ref"];
         }
-        if (null !== ($t = ('' !== $ns ? $this->find("$ns\\$ref") : null) ?? $this->find($ref))) {
+        if (null !== ($t = ('' !== $ns ? $this->find("$ns\\$ref", $section) : null) ?? $this->find($ref, $section))) {
             return $t;
         }
         [$c, $m] = \array_pad(\explode('::', $ref, 2), 2, null);
-        $exists  = null === $m
-            ? (\class_exists($c) || \interface_exists($c) || \function_exists($c) || \trait_exists($c) || \enum_exists($c))
-            : (\class_exists($c) || \interface_exists($c)) && \method_exists($c, $m);
+        // a symbol that exists but has no page (@internal): its name, as written; relative to the namespace too
+        foreach ('' !== $ns ? ["$ns\\$c", $c] : [$c] as $name) {
+            $exists = null === $m
+                ? (\class_exists($name) || \interface_exists($name) || \function_exists($name) || \trait_exists($name) || \enum_exists($name))
+                : (\class_exists($name) || \interface_exists($name)) && \method_exists($name, $m);
+            if ($exists) {
+                return ['name' => $ref];
+            }
+        }
 
-        return $exists ? ['name' => $ref] : null;
+        return null;
     }
 
     private function problem(array $s, string $kind, string $message): void
