@@ -3,7 +3,8 @@
 /** Stage 2: the site from the model, in the markup of the design kit. URLs: /<project>/{get-started,manual,symbols,examples,changelog}/ and /<project>/<Symbol>/ (never the topic). */
 final class Render
 {
-    public const KIT = '/home/frode/dev/phasync.dev/public/assets';
+    /** The design kit (from phasync.dev's design work): copied into public/assets. */
+    public const KIT = __DIR__ . '/../assets';
     public const PROJECTS = ['phasync' => 'phasync', 'swerve' => 'Swerve'];
     /** Topic slugs that changed after publishing: project => old => new; the old URL gets a redirect stub. */
     /** Pages that are gone (the 0.1 adapters, their case studies, removed APIs): where their URLs lead now. */

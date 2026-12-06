@@ -12,6 +12,7 @@
 
 | File | What |
 | --- | --- |
+| `assets/` | The design kit (CSS, JS, fonts with their licences, images), copied to `public/assets/`. It was read from a local phasync.dev checkout, which CI does not have: the deployed site had no stylesheet. |
 | `content/<project>/topics/<slug>.md` | A topic: front matter `title`, `summary`, `order`, `status`; the body is its Introduction. Projects: `phasync` (includes http-client), `swerve`. |
 | `topics-map.php` | `'Symbol' => 'slug'`, `'phasync::go' => 'coroutines'`: the decided topic tables (phasync.dev/TOPICS-DRAFT.md) for every symbol in them. Names as in `@see`. Where the source `@topic` disagrees, the map wins and lint reports it (`topics-map.php`), so the source can be fixed. |
 
