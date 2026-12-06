@@ -285,6 +285,12 @@ function main(string $siteUrl, array $argv): void
     $render = new Render($symbols, $pages, $model->data, $out, $siteUrl);
     $render->build();
     \printf("Pages written: %s\n", \json_encode($render->counts));
+    // 6. Every internal link and #anchor resolves (tools/linkcheck.php)
+    \exec(\escapeshellarg(\PHP_BINARY) . ' ' . \escapeshellarg(__DIR__ . '/tools/linkcheck.php') . ' ' . \escapeshellarg($out), $report, $broken);
+    echo \implode("\n", $report), "\n";
+    if ($broken) {
+        throw new BuildFailure('broken links in public/ (above)');
+    }
     $placeholders = $withoutExamples = 0;
     $files = [];
 

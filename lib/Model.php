@@ -278,9 +278,6 @@ final class Model
         $demote = static fn (string $html) => \preg_replace_callback('~<(/?)h([1-5])>~', static fn ($m) => "<{$m[1]}h" . ($m[2] + 1) . '>', $html);
         if (null !== $md) {
             $out['html'] = \preg_replace('~^<h1[^>]*>.*?</h1>~s', '', Markdown::html($md));
-            // A relative link to another root doc of the package repo (UPGRADING.md, say) means this site's own page for it.
-            $slugs = ['UPGRADING' => 'upgrading', 'CHANGELOG' => '', 'CONTRIBUTING' => 'process', 'SECURITY' => 'process'];
-            $out['html'] = \preg_replace_callback('~href="(UPGRADING|CHANGELOG|CONTRIBUTING|SECURITY)\.md"~', static fn ($m) => 'href="/' . $project . '/changelog/' . $slugs[$m[1]] . '/"', $out['html']);
             $version = null;
             $section = '';
             $breaking = []; // version => [markdown bullet...]
@@ -321,6 +318,22 @@ final class Model
             null !== ($c = $read($f)) && $proc .= $demote(Markdown::html($c));
         }
         '' !== $proc && $out['pages'][] = ['slug' => 'process', 'title' => 'Development process', 'html' => $proc];
+        // A relative link to another root doc of the package repo (UPGRADING.md, say) means this site's own page for
+        // it, where there is one; any other relative link, the file in the package's repository
+        $pages = \array_column($out['pages'], 'slug');
+        $slugs = ['UPGRADING' => 'upgrading', 'CHANGELOG' => '', 'CONTRIBUTING' => 'process', 'SECURITY' => 'process'];
+        $local = static fn (string $html): string => \preg_replace_callback(
+            '~href="(?!https?:|mailto:|/|#)(?:\\./)?([^"#]*)~',
+            static fn ($m) => 'href="' . (\preg_match('~^(UPGRADING|CHANGELOG|CONTRIBUTING|SECURITY)\.md$~', $m[1], $doc) && ('' === $slugs[$doc[1]] || \in_array($slugs[$doc[1]], $pages, true))
+                ? "/$project/changelog/" . ('' === $slugs[$doc[1]] ? '' : $slugs[$doc[1]] . '/')
+                : "https://github.com/phasync/$project/blob/main/{$m[1]}"),
+            $html,
+        );
+        null === $out['html'] || $out['html'] = $local($out['html']);
+        foreach ($out['pages'] as &$page) {
+            $page['html'] = $local($page['html']);
+        }
+        unset($page);
 
         return $out;
     }

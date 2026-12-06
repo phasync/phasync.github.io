@@ -1,0 +1,6 @@
+Fonts served by phasync.dev. All are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+Latin subset woff2 files from Fontsource (https://fontsource.org).
+
+Space Grotesk 600        Copyright The Space Grotesk Project Authors  https://github.com/floriankarsten/space-grotesk
+Inter 400, 400 italic, 600   Copyright The Inter Project Authors      https://github.com/rsms/inter
+JetBrains Mono 400, 700  Copyright The JetBrains Mono Project Authors https://github.com/JetBrains/JetBrainsMono (full text: OFL-JetBrains-Mono.txt)

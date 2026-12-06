@@ -5,12 +5,14 @@
 1. **Symbols** (`lib/Symbols.php`): reflection and docblocks of the packages in `symbols.php`. Tags: DOCBLOCK-STANDARD.md.
 2. **Pages**: `content/**.md`, except `content/<project>/topics/` (those are topic definitions). Front matter of prose pages: `title`, `description`, `status`, `order`, `see_also`, and for the Manual `project: phasync|swerve`, `topic: slug`, `role: concept|guide`.
 3. **Model** (`lib/Model.php`): topics, the Manual, the Index, breadcrumbs, previous/next, See also, examples. Written to `build/model.json` (shape: MODEL.md).
-4. **Render** (stage 1: the old templates, which ignore the model), links check, `public/`.
+4. **Render** (stage 1: the old templates, which ignore the model), `public/`.
+5. **Links** (`tools/linkcheck.php`): every internal `href`/`src` in `public/` resolves to a file, and its `#anchor` (a same-page `#anchor` too) to an `id` or `name` on that page. A broken one fails the build. A relative link in a package's root docs (CHANGELOG, CONTRIBUTING, SECURITY) goes to this site's page for that doc where there is one, else to the file on GitHub.
 
 ## Files
 
 | File | What |
 | --- | --- |
+| `assets/` | The design kit (CSS, JS, fonts with their licences, images), copied to `public/assets/`. It was read from a local phasync.dev checkout, which CI does not have: the deployed site had no stylesheet. |
 | `content/<project>/topics/<slug>.md` | A topic: front matter `title`, `summary`, `order`, `status`; the body is its Introduction. Projects: `phasync` (includes http-client), `swerve`. |
 | `topics-map.php` | `'Symbol' => 'slug'`, `'phasync::go' => 'coroutines'`: the decided topic tables (phasync.dev/TOPICS-DRAFT.md) for every symbol in them. Names as in `@see`. Where the source `@topic` disagrees, the map wins and lint reports it (`topics-map.php`), so the source can be fixed. |
 
