@@ -18,7 +18,8 @@ long-running servers; nothing else to install, no server to run.
 
 ## A first program
 
-Two downloads at once:
+Two downloads at once, with the curl extension (`ext-curl`; Debian and Ubuntu: `apt install php8.3-curl`,
+for your PHP version; the official Docker images have it):
 
 ```php
 <?php
@@ -62,6 +63,14 @@ only code that asks phasync (`CurlAwaiter`, `phasync::readable()`) waits coopera
 | A CLI script in your project | `vendor/bin/phasync script.php` instead of `php script.php`: it loads the binary that ships in phasync's package. Or call `phasync\ext\ensure_loaded();` first thing in the script: it restarts the script with the extension, through `pcntl_exec()` or FFI. Without either, as on the official Docker images, phasync 2.1.0 throws there (the next release runs the script as a child process instead): use `vendor/bin/phasync` meanwhile. |
 | PHP-FPM, Apache mod_php, or every CLI run | `pie install phasync/ext-phasync` ([PIE](https://github.com/php/pie)) installs a prebuilt binary and enables it in `php.ini`. |
 | [Swerve](/swerve/) | Nothing to do: Swerve installs it into the project on its first start. |
+
+PIE itself is one file, `pie.phar` (it needs PHP, and git and unzip on the official Docker images):
+
+```bash
+curl -fsSL -o /usr/local/bin/pie https://github.com/php/pie/releases/latest/download/pie.phar
+chmod +x /usr/local/bin/pie
+pie install phasync/ext-phasync
+```
 
 `php --ri phasync` (or `vendor/bin/phasync --ri phasync`) prints its version when it is loaded; in code,
 `extension_loaded('phasync')`. The extension's major.minor version must be phasync's (phasync 2.1.x needs
