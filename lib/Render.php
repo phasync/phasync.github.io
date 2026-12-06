@@ -73,13 +73,18 @@ final class Render
 
     public function symUrl(string $full): string
     {
-        return "/{$this->m['symbols'][$full]['project']}/{$this->m['symbols'][$full]['name']}/";
+        // a section's symbol is where Symbols put it; phasync's and Swerve's are under their project by name
+        return '' !== ($this->sy->all[$full]['section'] ?? '') ? $this->sy->all[$full]['url']
+            : "/{$this->m['symbols'][$full]['project']}/{$this->m['symbols'][$full]['name']}/";
     }
 
     private function plan(): void
     {
         foreach ($this->m['symbols'] as $full => $s) {
             $a = $this->sy->all[$full] ?? [];
+            if ('' !== ($a['section'] ?? '')) {
+                continue;   // a section's symbol: its URL is its page, with no older ones to send on
+            }
             foreach ([$s['url'], $a['alias'] ?? null, $a['fqnUrl'] ?? null, '/' . \str_replace('\\', '/', $s['name']) . '/'] as $old) {
                 $old && $old !== $this->symUrl($full) && $this->map[$old] ??= $this->symUrl($full);
             }
@@ -197,7 +202,7 @@ final class Render
     /** Whether the project has a reference (its symbols are in symbols.php): the Index, and the Examples taken from it. */
     public function hasIndex(string $p): bool
     {
-        return [] !== $this->m['projects'][$p]['index']['symbols'];
+        return [] !== $this->m['projects'][$p]['index']['symbols'];   // (every project has its reference now; kept for one without)
     }
 
     /** The first page of the Get started path: what the sub-navigation links to. */
@@ -509,7 +514,7 @@ final class Render
             if ($s['throws']) {
                 $b .= '<h2 id="errors">Errors / Exceptions</h2><div class="table-wrap"><table><thead><tr><th>Exception</th><th>When</th></tr></thead><tbody>';
                 foreach ($s['throws'] as [$c, $d]) {
-                    $t = $this->sy->find($c);
+                    $t = $this->sy->find($c, $s['section'] ?? '');
                     $b .= '<tr><td>' . ($t && isset($this->m['symbols'][$t['full']]) ? '<a href="' . $this->symUrl($t['full']) . '"><code>' . e($c) . '</code></a>' : '<code>' . e($c) . '</code>') . '</td><td>' . ($d ? inline(\ucfirst($d)) : '') . '</td></tr>';
                 }
                 $b .= '</tbody></table></div>';

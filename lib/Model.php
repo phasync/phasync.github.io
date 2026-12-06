@@ -21,7 +21,7 @@ final class Model
     /** The project a package documents: http-client is part of phasync. */
     public static function project(?string $package): string
     {
-        return 'phasync/swerve' === $package ? 'swerve' : 'phasync';
+        return Symbols::SECTIONS[$package] ?? ('phasync/swerve' === $package ? 'swerve' : 'phasync');
     }
 
     /**
@@ -233,7 +233,7 @@ final class Model
         $names = []; // full => [target full => true]
         foreach ($this->symbols->all as $full => $s) {
             foreach ($s['doc']['see'] ?? [] as [$ref, , $type]) {
-                if ('symbol' === $type && ($t = $this->symbols->find($ref)) && $t['full'] !== $full) {
+                if ('symbol' === $type && ($t = $this->symbols->find($ref, $s['section'] ?? '')) && $t['full'] !== $full) {
                     $names[$full][$t['full']] = true;
                 }
             }
