@@ -9,7 +9,7 @@ php build.php && php -S localhost:8000 -t public
 
 Open http://localhost:8000. To see what a missing path does on GitHub Pages (the `/swerve/publish` lookup in `404.html`), serve with the router: `php -S localhost:8000 -t public dev-router.php`.
 
-`composer install` takes phasync and swerve from Packagist, as require-dev: Get started and the Swerve guides are Swerve's own `docs/*.md` (`SWERVE_DOCS` in `build.php`), and the reference pages are generated from their source docblocks and reflection, so a signature on the site is the signature in the code. The format of the docblocks is in [DOCBLOCK-STANDARD.md](DOCBLOCK-STANDARD.md); `content/reference/` is a legacy hand-written overlay that is being migrated into them. To build against your checkouts instead, use `composer.local.json` (path repositories to `../phasync` and `../swerve`): `COMPOSER=composer.local.json composer install`.
+`composer install` takes phasync and swerve from Packagist, as require-dev: Get started and the guides of Swerve, TUI and hooked are their own `README.md` sections and `docs/*.md` (`PROJECT_DOCS` in `build.php`; set `SWERVE_MAIN`, `TUI_MAIN`, `HOOKED_MAIN` to a checkout of their default branch, as the Pages workflow does, else the installed package is read), and the reference pages are generated from their source docblocks and reflection, so a signature on the site is the signature in the code. The format of the docblocks is in [DOCBLOCK-STANDARD.md](DOCBLOCK-STANDARD.md); `content/reference/` is a legacy hand-written overlay that is being migrated into them. To build against your checkouts instead, use `composer.local.json` (path repositories to `../phasync` and `../swerve`): `COMPOSER=composer.local.json composer install`.
 
 ## Layout
 

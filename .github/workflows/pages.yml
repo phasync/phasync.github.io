@@ -1,8 +1,8 @@
 name: Pages
 
-# The build reads phasync, swerve and http-client from their released packages, and Swerve's
-# docs/ from swerve's main branch, so a fix to them need not wait for a release. It fails on a
-# broken internal link or #anchor. Every push and pull request builds; deploying is by hand.
+# The build reads the reference from the released packages, and the docs of Swerve, TUI and hooked
+# (README.md, docs/) from their default branches, so a fix to them need not wait for a release. It
+# fails on a broken internal link or #anchor. Every push and pull request builds; deploying is by hand.
 on:
   push:
     branches: [main]
@@ -29,10 +29,13 @@ jobs:
           extensions: pcntl, posix, sockets, apcu
       # phasync and swerve are require-dev: the reference is read from their source by reflection
       - run: composer install --no-interaction --prefer-dist
-      - run: git clone --depth 1 https://github.com/phasync/swerve.git ../swerve-main
+      - run: |
+          for repo in swerve tui hooked; do git clone --depth 1 https://github.com/phasync/$repo.git ../$repo-main; done
       - run: php build.php
         env:
-          SWERVE_DOCS: ../swerve-main/docs
+          SWERVE_MAIN: ../swerve-main
+          TUI_MAIN: ../tui-main
+          HOOKED_MAIN: ../hooked-main
       - if: github.event_name == 'workflow_dispatch'
         uses: actions/configure-pages@v5
       - if: github.event_name == 'workflow_dispatch'

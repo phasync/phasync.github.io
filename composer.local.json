@@ -19,7 +19,9 @@
         "phasync/phasync": "dev-main",
         "phasync/swerve": "dev-main",
         "phasync/http-client": "^2.0.0-alpha1",
-        "phasync/net": "^2.0.0-alpha4"
+        "phasync/net": "^2.0.0-alpha4",
+        "phasync/tui": "^0.1",
+        "phasync/hooked": "^0.1"
     },
     "minimum-stability": "dev",
     "prefer-stable": true

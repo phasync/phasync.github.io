@@ -9,7 +9,7 @@ final class Model
 {
     /** The names of the facade classes: their methods take their own @topic */
     public const FACADES = ['phasync', 'Swerve\Swerve'];
-    public const PROJECTS = ['phasync' => 'phasync', 'swerve' => 'Swerve'];
+    public const PROJECTS = ['phasync' => 'phasync', 'swerve' => 'Swerve', 'tui' => 'TUI', 'hooked' => 'hooked'];
     public const EXAMPLE_TIMEOUT = 20;
 
     /** @var list<array{0: string, 1: string, 2: string, 3: string}> */
@@ -337,7 +337,7 @@ final class Model
             '~href="(?!https?:|mailto:|/|#)(?:\\./)?([^"#]*)~',
             static fn ($m) => 'href="' . (\preg_match('~^(UPGRADING|CHANGELOG|CONTRIBUTING|SECURITY)\.md$~', $m[1], $doc) && ('' === $slugs[$doc[1]] || \in_array($slugs[$doc[1]], $pages, true))
                 ? "/$project/changelog/" . ('' === $slugs[$doc[1]] ? '' : $slugs[$doc[1]] . '/')
-                : "https://github.com/phasync/$project/blob/main/{$m[1]}"),
+                : "https://github.com/phasync/$project/blob/HEAD/{$m[1]}"),
             $html,
         );
         null === $out['html'] || $out['html'] = $local($out['html']);
@@ -399,9 +399,10 @@ final class Model
         $model = ['projects' => [], 'pages' => [], 'symbols' => []];
         $getStarted = [];
         foreach ($this->pages as $p) {
-            if (\str_starts_with($p['url'], '/get-started/') && '/get-started/' !== $p['url']) {
-                // Each project has its own path; Swerve's docs are the rest
-                $getStarted[$p['front']['project'] ?? 'swerve'][] = ['title' => $p['title'], 'url' => $p['url'], 'summary' => $p['description'], 'order' => (int) ($p['front']['order'] ?? 50)];
+            // /get-started/x/ (the project in the front matter; Swerve's docs are the rest), or /<project>/get-started/x/;
+            // url is the step's path under /<project>, page the page's own URL
+            if (\preg_match('~^(?:/(' . \implode('|', \array_keys(self::PROJECTS)) . '))?(/get-started/.+)$~', $p['url'], $m)) {
+                $getStarted[$m[1] ?: ($p['front']['project'] ?? 'swerve')][] = ['title' => $p['title'], 'url' => $m[2], 'page' => $p['url'], 'summary' => $p['description'], 'order' => (int) ($p['front']['order'] ?? 50)];
             }
         }
         foreach ($getStarted as &$path) {

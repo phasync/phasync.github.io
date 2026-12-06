@@ -27,20 +27,53 @@ final class BuildFailure extends RuntimeException
 }
 
 const STATUSES = ['placeholder', 'draft', 'stable'];
-/** Swerve's docs/<name>.md, pulled in from the installed package: where each one goes, and its front matter. */
-const SWERVE_DOCS = [
-    'getting-started'        => ['get-started/install', ['project' => 'swerve', 'order' => 1]],
-    'applications'           => ['get-started/run-your-app', ['project' => 'swerve', 'order' => 2]],
-    'command-line'           => ['get-started/command-line', ['project' => 'swerve', 'order' => 3]],
-    'production'             => ['get-started/deploy', ['project' => 'swerve', 'order' => 4]],
-    'troubleshooting'        => ['get-started/troubleshooting', ['project' => 'swerve', 'order' => 5]],
-    'bootstrap'              => ['guides/bootstrap', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 1]],
-    'requests-and-responses' => ['guides/requests-and-responses', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 2]],
-    'how-it-runs'            => ['guides/how-it-runs', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'concept', 'order' => 3]],
-    'realtime'               => ['guides/realtime', ['project' => 'swerve', 'topic' => 'websockets-and-sse', 'role' => 'guide', 'order' => 1]],
-    'websocket'              => ['guides/websocket', ['project' => 'swerve', 'topic' => 'websockets-and-sse', 'role' => 'guide', 'order' => 2]],
-    'publish-subscribe'      => ['guides/publish-subscribe', ['project' => 'swerve', 'topic' => 'coordination-across-workers', 'role' => 'guide', 'order' => 1]],
-    'embedding'              => ['guides/embedding', ['project' => 'swerve', 'topic' => 'embedding', 'role' => 'guide', 'order' => 1]],
+/**
+ * The docs a project keeps in its own repository, pulled in at build time: from the checkout of its default branch
+ * that <PROJECT>_MAIN names (the Pages workflow clones them, so a fix to the docs need not wait for a release), else
+ * from the installed package. A source is a file (docs/name.md: the page takes its # title) or one `## ` section of a
+ * file (README.md#Heading; README.md# alone is the text before the first section, under the file's title); `+` joins
+ * several into one page. Each maps to [content path, front matter]: the front matter's title, when given, wins.
+ */
+const PROJECT_DOCS = [
+    'swerve' => ['phasync/swerve', [
+        'docs/getting-started.md'        => ['get-started/install', ['project' => 'swerve', 'order' => 1]],
+        'docs/applications.md'           => ['get-started/run-your-app', ['project' => 'swerve', 'order' => 2]],
+        'docs/command-line.md'           => ['get-started/command-line', ['project' => 'swerve', 'order' => 3]],
+        'docs/production.md'             => ['get-started/deploy', ['project' => 'swerve', 'order' => 4]],
+        'docs/troubleshooting.md'        => ['get-started/troubleshooting', ['project' => 'swerve', 'order' => 5]],
+        'docs/bootstrap.md'              => ['guides/bootstrap', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 1]],
+        'docs/requests-and-responses.md' => ['guides/requests-and-responses', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'guide', 'order' => 2]],
+        'docs/how-it-runs.md'            => ['guides/how-it-runs', ['project' => 'swerve', 'topic' => 'request-handlers', 'role' => 'concept', 'order' => 3]],
+        'docs/realtime.md'               => ['guides/realtime', ['project' => 'swerve', 'topic' => 'websockets-and-sse', 'role' => 'guide', 'order' => 1]],
+        'docs/websocket.md'              => ['guides/websocket', ['project' => 'swerve', 'topic' => 'websockets-and-sse', 'role' => 'guide', 'order' => 2]],
+        'docs/publish-subscribe.md'      => ['guides/publish-subscribe', ['project' => 'swerve', 'topic' => 'coordination-across-workers', 'role' => 'guide', 'order' => 1]],
+        'docs/embedding.md'              => ['guides/embedding', ['project' => 'swerve', 'topic' => 'embedding', 'role' => 'guide', 'order' => 1]],
+    ]],
+    'tui' => ['phasync/tui', [
+        'README.md#+README.md#Install'   => ['tui/get-started/install', ['project' => 'tui', 'order' => 1, 'title' => 'Install and a first program']],
+        'README.md#The model'            => ['tui/get-started/the-model', ['project' => 'tui', 'order' => 2]],
+        'README.md#A three-minute tour'  => ['tui/get-started/tour', ['project' => 'tui', 'order' => 3]],
+        'docs/cookbook.md'               => ['tui/get-started/cookbook', ['project' => 'tui', 'order' => 4]],
+        'README.md#Examples+README.md#Graphics' => ['tui/get-started/examples', ['project' => 'tui', 'order' => 5]],
+        'docs/components.md'             => ['tui/guides/components', ['project' => 'tui', 'topic' => 'components-and-widgets', 'role' => 'concept', 'order' => 1]],
+        'docs/widgets.md'                => ['tui/guides/widgets', ['project' => 'tui', 'topic' => 'components-and-widgets', 'role' => 'guide', 'order' => 2]],
+        'docs/layout.md'                 => ['tui/guides/layout', ['project' => 'tui', 'topic' => 'layout-and-styling', 'role' => 'guide', 'order' => 1]],
+        'docs/styling.md'                => ['tui/guides/styling', ['project' => 'tui', 'topic' => 'layout-and-styling', 'role' => 'guide', 'order' => 2]],
+        'docs/surface.md'                => ['tui/guides/surface', ['project' => 'tui', 'topic' => 'surfaces-and-terminals', 'role' => 'concept', 'order' => 1]],
+        'docs/hosting.md'                => ['tui/guides/hosting', ['project' => 'tui', 'topic' => 'surfaces-and-terminals', 'role' => 'concept', 'order' => 2]],
+        'docs/producers.md'              => ['tui/guides/producers', ['project' => 'tui', 'topic' => 'surfaces-and-terminals', 'role' => 'guide', 'order' => 3]],
+        'docs/terminal.md'               => ['tui/guides/terminal', ['project' => 'tui', 'topic' => 'surfaces-and-terminals', 'role' => 'guide', 'order' => 4]],
+        'README.md#How it compares'      => ['tui/guides/how-it-compares', ['project' => 'tui', 'topic' => 'surfaces-and-terminals', 'role' => 'concept', 'order' => 5]],
+    ]],
+    'hooked' => ['phasync/hooked', [
+        'README.md#+README.md#Install'   => ['hooked/get-started/install', ['project' => 'hooked', 'order' => 1, 'title' => 'Install and a first program']],
+        'README.md#Rules every replacement follows' => ['hooked/get-started/rules', ['project' => 'hooked', 'order' => 2]],
+        'README.md#Functions implemented' => ['hooked/guides/functions', ['project' => 'hooked', 'topic' => 'replacements', 'role' => 'guide', 'order' => 1]],
+        'README.md#Deviations from native behavior' => ['hooked/guides/deviations', ['project' => 'hooked', 'topic' => 'replacements', 'role' => 'concept', 'order' => 2]],
+        'README.md#`sapi()`'             => ['hooked/guides/sapi', ['project' => 'hooked', 'topic' => 'requests', 'role' => 'guide', 'order' => 1]],
+        'README.md#Sessions'             => ['hooked/guides/sessions', ['project' => 'hooked', 'topic' => 'requests', 'role' => 'guide', 'order' => 2]],
+        'README.md#Timeouts'             => ['hooked/guides/timeouts', ['project' => 'hooked', 'topic' => 'requests', 'role' => 'guide', 'order' => 3]],
+    ]],
 ];
 /** The header: what a newcomer needs. Advanced is linked from the footer and the reference index. */
 const NAV = ['/get-started/' => 'Get started', '/guides/' => 'Guides', '/learn/' => 'Learn', '/library/' => 'Library', '/reference/' => 'Reference'];
@@ -83,6 +116,101 @@ function stub(string $title, string $from, string $to, string $siteUrl): string
         . '<script>location.replace(' . \json_encode($to) . ')</script><a href="' . e($to) . '">' . e($title) . '</a>';
 }
 
+/** The `## ` sections of a markdown file, by heading ('' is the text before the first); code fences are not split. */
+function sections(string $md): array
+{
+    $out   = ['' => ''];
+    $cur   = '';
+    $fence = false;
+    foreach (\preg_split('~(?<=\n)~', $md) as $line) {
+        \preg_match('/^\s*(```|~~~)/', $line) && $fence = !$fence;
+        if (!$fence && \preg_match('~^## (.+?)\s*$~', $line, $m)) {
+            $out[$cur = $m[1]] = '';
+            continue;
+        }
+        $out[$cur] .= $line;
+    }
+
+    return $out;
+}
+
+/** GitHub's id for a heading: what a link to it in the repository's markdown says. */
+function githubId(string $text): string
+{
+    return \str_replace(' ', '-', \preg_replace('~[^\p{L}\p{N} _-]~u', '', \mb_strtolower(\trim($text))));
+}
+
+/**
+ * A project's PROJECT_DOCS pages: content path => [front matter, markdown]. A relative link goes to this site's page
+ * for the file or heading it names, where there is one; else to the file in the repository.
+ */
+function projectDocs(string $project, string $package, array $docs): array
+{
+    $root = \getenv(\strtoupper($project) . '_MAIN');
+    $ref  = $root ? 'HEAD' : \Composer\InstalledVersions::getPrettyVersion($package);
+    $root = $root ?: \Composer\InstalledVersions::getInstallPath($package);
+    $read = static fn (string $f): string => \is_file("$root/$f") ? (string) \file_get_contents("$root/$f") : throw new BuildFailure("$package $f: not found in $root");
+    $url  = static fn (string $rel): string => '/' . $rel . '/';
+
+    // What each source is and where it goes: file => url for a whole file; file#githubId => url(#id) for a heading
+    $target = [];
+    $whole  = ['README.md' => "/$project/", 'CHANGELOG.md' => "/$project/changelog/"];   // the page of a whole file: no anchors of it there
+    $parts  = [];
+    foreach ($docs as $spec => [$rel]) {
+        foreach (\explode('+', $spec) as $i => $src) {
+            [$file, $section] = \explode('#', $src, 2) + [1 => null];
+            if (null === $section) {
+                $md = $read($file);
+                $target[$file] = $whole[$file] = $url($rel);
+            } else {
+                $all = sections($read($file));
+                $md  = $all[$section] ?? throw new BuildFailure("$package $file: no section '## $section' (in $root: the docs follow the default branch, so set " . \strtoupper($project) . '_MAIN to a checkout of it)');
+                '' === $section || $target["$file#" . githubId($section)] = $url($rel);
+                $md = \preg_replace_callback('~^(#{3,6}) ~m', static fn ($m) => \substr($m[1], 1) . ' ', $md);   // its ### are the page's ##
+            }
+            foreach (\preg_split('~\n~', $md) as $line) {
+                \preg_match('~^#{2,6} (.+?)\s*$~', $line, $h) && $target["$file#" . githubId($h[1])] ??= $url($rel) . '#' . Model::headingId(Markdown::html($h[1]));
+            }
+            $parts[$rel][] = [$file, $section, $md];
+        }
+    }
+
+    $out = [];
+    foreach ($docs as $spec => [$rel, $extra]) {
+        $title = $extra['title'] ?? null;
+        $body  = '';
+        foreach ($parts[$rel] as [$file, $section, $md]) {
+            if (null === $section || '' === $section) {   // a file's own text: its title, and badges and the like before the text
+                \preg_match('~^# (.+)\n~', $md, $h1) || throw new BuildFailure("$package $file: no title");
+                $title ??= $h1[1];
+                $md = \preg_replace('~^(?:\[!\[.*|!\[.*|<.*)\n~m', '', \substr($md, \strlen($h1[0])));
+                if ('' === $section) {
+                    $md = \substr($md, 0, \strpos($md, "\n## ") ?: \strlen($md));
+                }
+            } else {
+                $title ??= \str_replace('`', '', $section);
+            }
+            $dir   = \dirname($file);
+            $self  = $url($rel);
+            $body .= \preg_replace_callback('~\]\((?![a-z]+:|/)([^)#\s]*)(?:#([^)\s]*))?\)~', static function ($m) use ($target, $whole, $file, $dir, $package, $ref, $self) {
+                $path = '' === $m[1] ? $file : \ltrim(\preg_replace('~(?:^|/)(?!\.\.)[^/]+/\.\.~', '', ('.' === $dir ? '' : "$dir/") . \preg_replace('~^\./~', '', $m[1])), '/');
+                $anchor = $m[2] ?? '';
+
+                $to = '' === $anchor ? ($whole[$path] ?? null) : ($target["$path#$anchor"] ?? (isset($target[$path]) ? $target[$path] . "#$anchor" : null));
+
+                null !== $to && \str_starts_with($to, "$self#") && $to = \substr($to, \strlen($self));   // on this page
+
+                return '](' . ($to ?? "https://github.com/$package/blob/$ref/$path" . ('' !== $anchor ? "#$anchor" : '')) . ')';
+            }, $md) . "\n";
+        }
+        \preg_match('~^\s*([^\n#`|<-][^\n]*(?:\n[^\n]+)*)~', $body, $para);
+        $lead = \trim(\preg_replace('~\s+~', ' ', \preg_replace('~\[([^\]]*)\]\([^)]*\)~', '$1', $para[1] ?? '')));
+        $out[$rel] = [['title' => $title, 'description' => \preg_replace('~(?<=[.:])\s.*$~', '', $lead) ?: $title, 'status' => 'stable', ...\array_diff_key($extra, ['title' => 1])], $body];
+    }
+
+    return $out;
+}
+
 function main(string $siteUrl, array $argv): void
 {
     $start   = \microtime(true);
@@ -116,7 +244,7 @@ function main(string $siteUrl, array $argv): void
             continue;
         }
         $rel = \substr($file->getPathname(), \strlen(__DIR__ . '/content/'), -3);
-        if (\preg_match('~^(?:phasync|swerve)/topics/~', $rel)) {
+        if (\preg_match('~^(?:' . \implode('|', \array_keys(Model::PROJECTS)) . ')/topics/~', $rel)) {
             continue; // a topic definition (lib/Model.php), not a page
         }
         $raw            = \file_get_contents($file->getPathname());
@@ -127,30 +255,12 @@ function main(string $siteUrl, array $argv): void
         }
     }
 
-    // Swerve's own docs: from SWERVE_DOCS (the Pages workflow checks out swerve's main branch, so a
-    // fix to the docs need not wait for a release), else from the installed package
-    $docsDir = \getenv('SWERVE_DOCS') ?: __DIR__ . '/vendor/phasync/swerve/docs';
-    $version = \getenv('SWERVE_DOCS') ? 'main' : \Composer\InstalledVersions::getPrettyVersion('phasync/swerve');
-    $page    = [];
-    foreach (SWERVE_DOCS as $doc => [$rel]) {
-        $page[$doc] = '/' . $rel . '/';
-    }
-    foreach (SWERVE_DOCS as $doc => [$rel, $extra]) {
-        $md = (string) \file_get_contents("$docsDir/$doc.md");
-        \preg_match('~^# (.+)\n~', $md, $h1) || throw new BuildFailure("swerve docs/$doc.md: no title");
-        $md = \substr($md, \strlen($h1[0]));
-        \preg_match('~^\s*([^\n#`|<-][^\n]*(?:\n[^\n]+)*)~', $md, $para);
-        $lead = \trim(\preg_replace('~\s+~', ' ', \preg_replace('~\[([^\]]*)\]\([^)]*\)~', '$1', $para[1] ?? '')));
-        $md   = \preg_replace_callback('~\]\((?![a-z]+:|#)([^)#\s]+)(#[^)\s]*)?\)~', static function ($m) use ($page, $version, $doc) {
-            $name = \basename($m[1], '.md');
-            if (\str_ends_with($m[1], '.md') && !\str_contains($m[1], '/') && isset($page[$name])) {
-                return '](' . $page[$name] . ($m[2] ?? '') . ')';
-            }
-            return "](https://github.com/phasync/swerve/blob/$version/docs/{$m[1]}" . ($m[2] ?? '') . ')';
-        }, $md);
-        $front = ['title' => $h1[1], 'description' => \preg_replace('~(?<=[.:])\s.*$~', '', $lead) ?: $h1[1], 'status' => 'stable', ...$extra];
-        [, $html] = Markdown::file($md);
-        $parsed[$rel] = [$front, $html, $md];
+    // The projects' own docs (PROJECT_DOCS)
+    foreach (PROJECT_DOCS as $project => [$package, $docs]) {
+        foreach (projectDocs($project, $package, $docs) as $rel => [$front, $md]) {
+            [, $html] = Markdown::file($md);
+            $parsed[$rel] = [$front, $html, $md];
+        }
     }
 
     foreach ($parsed as $rel => [$front, $html, $raw]) {

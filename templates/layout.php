@@ -2,6 +2,7 @@
 /** The kit's page shell. Vars: project title desc bodyHtml crumbs sub topic cur class prev next sidebar url h2 r */
 $P = Render::PROJECTS;
 $subs = ['get-started' => ['Get started', $r->startUrl($project)], 'manual' => ['Manual', "/$project/manual/"], 'symbols' => ['Index', "/$project/symbols/"], 'changelog' => ['Changelog', "/$project/changelog/"]];
+$r->hasIndex($project) || $subs = \array_diff_key($subs, ['symbols' => 1]);
 $mid = $sidebar ? $r->sidebar($project, $topic, $cur, $class, $tree ?? null) : '';
 $short = \implode(' / ', \array_map(fn ($c) => $c[0], \array_slice($crumbs, -2)));
 $pager = static fn ($x, $c, $l) => $x ? '<a class="' . $c . '" href="' . e($x['url']) . '"><small>' . $l . '</small>' . e($x['title']) . '</a>' : '';
@@ -39,9 +40,9 @@ $pager = static fn ($x, $c, $l) => $x ? '<a class="' . $c . '" href="' . e($x['u
 </main>
 <footer class="footer"><div class="wrap"><div class="cols">
 <div><h2>Projects</h2><ul><?php foreach ($P as $k => $n): ?><li><a href="/<?= $k ?>/"><?= e($n) ?></a></li><?php endforeach ?></ul></div>
-<div><h2>Documentation</h2><ul><li><a href="<?= $r->startUrl($project) ?>">Get started</a></li><li><a href="/<?= $project ?>/manual/">Manual</a></li><li><a href="/<?= $project ?>/symbols/">Index</a></li><li><a href="/<?= $project ?>/changelog/">Changelog</a></li></ul></div>
+<div><h2>Documentation</h2><ul><li><a href="<?= $r->startUrl($project) ?>">Get started</a></li><li><a href="/<?= $project ?>/manual/">Manual</a></li><?php if (isset($subs['symbols'])): ?><li><a href="/<?= $project ?>/symbols/">Index</a></li><?php endif ?><li><a href="/<?= $project ?>/changelog/">Changelog</a></li></ul></div>
 <div><h2>Company</h2><ul><li>Ennerd AS, Norway</li><li><a href="https://github.com/phasync" class="ext">GitHub</a></li></ul></div>
-</div><div class="fine"><phasync-ribbon data-follow interactive="false"></phasync-ribbon><p>phasync, Swerve and the extension are MIT.</p></div></div></footer>
+</div><div class="fine"><phasync-ribbon data-follow interactive="false"></phasync-ribbon><p>phasync, Swerve, TUI, hooked and the extensions are MIT.</p></div></div></footer>
 <search-dialog src="/search.json"></search-dialog>
 </body>
 </html>
