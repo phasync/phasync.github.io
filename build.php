@@ -183,7 +183,7 @@ function projectDocs(string $project, string $package, array $docs): array
             if (null === $section || '' === $section) {   // a file's own text: its title, and badges and the like before the text
                 \preg_match('~^# (.+)\n~', $md, $h1) || throw new BuildFailure("$package $file: no title");
                 $title ??= $h1[1];
-                $md = \preg_replace('~^(?:\[!\[.*|!\[.*|<.*)\n~m', '', \substr($md, \strlen($h1[0])));
+                $md = \preg_replace('~^(?:\[!\[.*|!\[.*|<(?!\?php).*)\n~m', '', \substr($md, \strlen($h1[0])));   // not a code block's <?php
                 if ('' === $section) {
                     $md = \substr($md, 0, \strpos($md, "\n## ") ?: \strlen($md));
                 }

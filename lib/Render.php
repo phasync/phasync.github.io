@@ -125,8 +125,10 @@ final class Render
     /** The package README's first paragraph (as HTML) and first php code block: the landing page's only content. */
     private function readme(string $p): array
     {
-        $md = (string) @\file_get_contents(__DIR__ . "/../vendor/phasync/$p/README.md");
-        $md = \preg_replace('~^(?:!\[|#|\[!\[|<).*$~m', '', $md);
+        // the checkout the docs pages come from (<PROJECT>_MAIN), else the installed release
+        $root = \getenv(\strtoupper($p) . '_MAIN') ?: __DIR__ . "/../vendor/phasync/$p";
+        $md   = (string) @\file_get_contents("$root/README.md");
+        $md   = \preg_replace('~^(?:!\[|#|\[!\[|<(?!\?php)).*$~m', '', $md);
         \preg_match('~^(\S[^\n]*(?:\n(?!```|\n)[^\n]+)*)~m', $md, $para);
         \preg_match('~```php\n(.*?)```~s', $md, $code);
 
@@ -176,6 +178,7 @@ final class Render
             ['phasync/swerve', 'The application server: every request concurrent, with Server-Sent Events, WebSocket and publish/subscribe.', $this->startUrl('swerve')],
             ['phasync/tui', 'Terminal user interfaces built on a terminal emulator: windows, widgets, and real programs in panes.', $this->startUrl('tui')],
             ['phasync/hooked', 'Cooperative userland replacements for blocking functions, for where ext-phasync cannot be loaded.', $this->startUrl('hooked')],
+            ['fiber-interop/phasync', 'The fiber-interop adapter for phasync: install it next to <code>phasync/tui</code> (or a library written against <code>fiber-interop/api</code>) to run it on phasync.', 'https://github.com/fiber-interop/phasync#readme'],
             ['ext-swerve', 'The extension Swerve runs requests with: one PHP request per coroutine, as a SAPI would. Swerve installs it for you.', 'https://github.com/phasync/ext-swerve#readme'],
             ['charm/composer-pie', 'Installs PHP extensions into your project, not the system PHP: how Swerve gets its extensions.', 'https://github.com/charm-php/composer-pie#readme'],
             ['fiber-interop/scope', 'The <code>Scope</code> class: which request or job code belongs to. Native extension when loaded, polyfill otherwise.', 'https://github.com/fiber-interop/scope#readme'],
