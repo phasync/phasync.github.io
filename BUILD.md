@@ -26,7 +26,7 @@ Per symbol: its own `@see` lines in author order, annotation else target summary
 
 ## Examples
 
-Every `@example path caption` file is run once, from the package root, as `php -d display_errors=1 path` with the docs repo's `vendor/autoload.php` prepended, 20 s timeout, stdout and stderr together; 8 at a time. Output, exit code and `ok` (exit 0, no timeout) go into the model. A failure or timeout is a lint error with the first lines of output. Fenced `php` blocks in docblocks are listed as inline examples and are not run. `--skip-examples` skips running (fast builds). The example files in the packages are never changed.
+Every `@example path caption` file is run once, from the package root, as `php -d display_errors=1 path` with the docs repo's `vendor/autoload.php` prepended, 20 s timeout, stdout and stderr together; 8 at a time. Output, exit code and `ok` (exit 0, no timeout) go into the model. A failure or timeout is a lint error with the first lines of output. Fenced `php` blocks in docblocks are listed as inline examples and are not run. `--skip-examples` skips running (fast builds). Each example runs in a process group of its own (`setsid`), killed when it ends or times out, so a server it started goes with it; `tools/reaper.php` kills the groups still running if the build itself dies. The example files in the packages are never changed.
 
 ## Lint
 
